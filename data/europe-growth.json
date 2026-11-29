@@ -40,7 +40,7 @@
     { "iso": "SI", "num": "705", "ll": [14.51, 46.06], "bg": "Словения", "en": "Slovenia", "nren": "ARNES", "url": "https://www.arnes.si", "y": 1992, "b": "org", "src": "https://en.wikipedia.org/wiki/ARNES" },
     { "iso": "HR", "num": "191", "ll": [15.98, 45.81], "bg": "Хърватия", "en": "Croatia", "nren": "CARNET", "url": "https://www.carnet.hr", "y": 1991, "b": "org", "src": "https://en.wikipedia.org/wiki/CARNET" },
     { "iso": "RO", "num": "642", "ll": [26.1, 44.43], "bg": "Румъния", "en": "Romania", "nren": "RoEduNet", "url": "https://www.roedu.net", "y": 1990, "b": "net", "src": "https://en.wikipedia.org/wiki/RoEduNet" },
-    { "iso": "BG", "num": "100", "ll": [23.32, 42.7], "bg": "България", "en": "Bulgaria", "nren": "НИМ|NRN", "url": "bulgaria.html", "y": 1991, "b": "org", "bt": { "bg": "създадено е сдружение „Уником-Б“", "en": "the UNICOM-B association is founded" }, "src": "bulgaria.html#history" },
+    { "iso": "BG", "num": "100", "ll": [23.32, 42.7], "bg": "България", "en": "Bulgaria", "nren": "НИМ (БИОМ)|NRN (BREN)", "url": "bulgaria.html", "y": 1991, "b": "org", "bt": { "bg": "създадено е сдружение „Уником-Б“", "en": "the UNICOM-B association is founded" }, "src": "bulgaria.html#history" },
     { "iso": "GR", "num": "300", "ll": [23.73, 37.98], "bg": "Гърция", "en": "Greece", "nren": "GRNET", "url": "https://grnet.gr", "y": 1998, "b": "org", "src": "https://en.wikipedia.org/wiki/GRNET" },
     { "iso": "CY", "num": "196", "ll": [33.38, 35.17], "bg": "Кипър", "en": "Cyprus", "nren": "CYNET", "url": "https://cynet.ac.cy", "y": null },
     { "iso": "MT", "num": "470", "ll": [14.51, 35.9], "bg": "Малта", "en": "Malta", "nren": "RiċerkaNet", "url": "https://www.um.edu.mt", "y": null },

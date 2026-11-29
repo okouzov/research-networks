@@ -394,5 +394,25 @@ RN.enhance();
   };
   b.classList.add('off'); measure();
   addEventListener('resize', measure); document.addEventListener('rn:lang', measure);
-  setInterval(() => { cur ^= 1; show(cur); }, 10000);
+  setInterval(() => { cur ^= 1; show(cur); document.dispatchEvent(new CustomEvent('rn:heroSwap', { detail: cur })); }, 10000);
 })();
+
+/* section heading/paragraph pairs: turn in step with the hero, always on the opposite side */
+document.querySelectorAll('.secSwap.secFollow').forEach(box => {
+  const [a, b] = box.children; let cur = 1;
+  const measure = () => {
+    box.classList.remove('swapOn'); box.style.minHeight = '';
+    a.style.display = 'block'; b.style.display = 'none'; const ha = a.offsetHeight;
+    a.style.display = 'none'; b.style.display = 'block'; const hb = b.offsetHeight;
+    a.style.display = b.style.display = '';
+    box.classList.add('swapOn'); box.style.minHeight = Math.max(ha, hb) + 'px';
+  };
+  const show = i => {
+    const on = i ? b : a, off = i ? a : b;
+    off.classList.add('off', 'up'); on.classList.remove('off', 'up');
+    setTimeout(() => { if (off.classList.contains('off')) off.classList.remove('up'); }, 950);
+  };
+  a.classList.add('off'); measure();
+  addEventListener('resize', measure); document.addEventListener('rn:lang', measure); document.addEventListener('rn:tab', () => setTimeout(measure, 0));
+  document.addEventListener('rn:heroSwap', e => { cur = e.detail ? 0 : 1; show(cur); });
+});

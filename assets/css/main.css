@@ -1126,3 +1126,5 @@ html[lang=en] .secSwap h2{font-size:clamp(28px,4.1vw,49px)}
 body[data-page="networks"] .phero .lead{font-size:19px}
 .phero .secSwap.heroTurn{margin:0}
 body[data-page="networks"] .phero{padding-bottom:24px}
+#ana .split{align-items:start}
+#ana .split>.svgbox{margin-top:7px}

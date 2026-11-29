@@ -1131,3 +1131,5 @@ body[data-page="networks"] .phero{padding-bottom:24px}
 .anaCol{display:flex;flex-direction:column;justify-content:space-between;gap:8px}.anaCol .anaLbl{margin:0}
 body[data-page="europe"] .phero{padding-bottom:24px}
 .secSwap.noAnim>*,.heroSwap.noAnim>*{transition:none!important}
+body[data-page="science"] .phero h1{font-size:clamp(28px,5vw,65px)}html[lang=en] body[data-page="science"] .phero h1{font-size:clamp(24px,4.3vw,55px)}
+body[data-page="science"] .phero{padding-bottom:24px}

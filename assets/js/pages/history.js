@@ -8,7 +8,7 @@ RN.data('timeline').then(D => {
   const ALL = D.events.slice().sort((a, b) => a.s - b.s);
   let EV = ALL, cur = 0, timer = null;
   const tr = $('#tlTrack'), det = $('#tlDetail'), fl = $('#tlFilters');
-  fl.innerHTML = Object.entries(REGN).map(([k, n]) => `<button class="chip${k === 'all' ? ' on' : ''}" data-r="${k}">${L(...n)}</button>`).join('');
+  fl.innerHTML = Object.entries(REGN).map(([k, n]) => `<button class="chip${k === 'all' ? ' on' : ''}" data-r="${k}">${k === 'global' ? L('Най-значимо', 'Most significant') : L(...n)}</button>`).join('');
   const draw = () => {
     tr.innerHTML = EV.map((t, i) => `<button class="tlItem" data-i="${i}"><span class="y">${T(t.y)}</span><span class="p" style="border-color:${REGC[t.reg]}"></span><span class="t">${T(t.t)}</span></button>`).join('');
     show(0);

@@ -1128,3 +1128,4 @@ body[data-page="networks"] .phero .lead{font-size:19px}
 body[data-page="networks"] .phero{padding-bottom:24px}
 #ana .split{align-items:start}
 #ana .split>.svgbox{margin-top:7px}
+.anaCol{display:flex;flex-direction:column;justify-content:space-between;gap:8px}.anaCol .anaLbl{margin:0}

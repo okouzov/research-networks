@@ -1124,3 +1124,5 @@ html[lang=en] .secSwap h2{font-size:clamp(28px,4.1vw,49px)}
 .phero.compact .heroSwap.swapOn>.lead{font-size:17px;line-height:1.3}
 .phero.compact .heroSwap.swapOn>.lead{line-height:1.45}
 body[data-page="networks"] .phero .lead{font-size:19px}
+.phero .secSwap.heroTurn{margin:0}
+body[data-page="networks"] .phero{padding-bottom:24px}

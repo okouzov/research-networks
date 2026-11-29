@@ -1137,3 +1137,5 @@ body[data-page="services"] .phero{padding-bottom:24px}
 body[data-page="history"] .phero{padding-bottom:24px}
 body[data-page="data"] .phero{padding-bottom:24px}
 body[data-page="sources"] .phero{padding-bottom:24px}body[data-page="sources"] .phero .lead{max-width:none}
+.hero.home h1,.hero.home .lead{max-width:none}.hero.home .heroTurn{margin-bottom:28px}
+.hero.home h1{font-size:clamp(34px,5.9vw,69px)}.hero.home .lead{font-size:clamp(16px,1.6vw,20px)}

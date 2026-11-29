@@ -353,7 +353,7 @@ const start = () => {
     off.classList.add('off', 'up'); on.classList.remove('off', 'up');
     setTimeout(() => { if (off.classList.contains('off')) off.classList.remove('up'); }, 950);
   };
-  b.classList.add('off'); measure();
+  box.classList.add('noAnim'); b.classList.add('off'); measure(); requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove('noAnim')));
   addEventListener('resize', measure); document.addEventListener('rn:lang', measure);
   setInterval(() => { cur ^= 1; show(cur); document.dispatchEvent(new CustomEvent('rn:heroSwap', { detail: cur })); }, 10000);
 })();
@@ -373,7 +373,7 @@ document.querySelectorAll('.secSwap.secFollow').forEach(box => {
     off.classList.add('off', 'up'); on.classList.remove('off', 'up');
     setTimeout(() => { if (off.classList.contains('off')) off.classList.remove('up'); }, 950);
   };
-  a.classList.add('off'); measure();
+  box.classList.add('noAnim'); a.classList.add('off'); measure(); requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove('noAnim')));
   addEventListener('resize', measure); document.addEventListener('rn:lang', measure); document.addEventListener('rn:tab', () => setTimeout(measure, 0));
   document.addEventListener('rn:heroSwap', e => { cur = e.detail ? 0 : 1; show(cur); });
 });

@@ -7,7 +7,7 @@
 const NRN_OPERATORS = ['orlinkouzov@gmail.com', 'philip.ivanov@me.com'];
 const NRN_DEFAULT_PASS = '123456';
 const NRN_TICKET_TO = 'orlinkouzov@gmail.com';
-const NRN_YEARS = [2027, 2028, 2029, 2030];
+const NRN_YEARS = [2026, 2027, 2028, 2029, 2030];
 const NRN_INVOICE_MAX = 20 * 1024 * 1024;
 const NRN_TICKET_FILE_MAX = 10 * 1024 * 1024;
 const NRN_TICKET_MAX_FILES = 10;

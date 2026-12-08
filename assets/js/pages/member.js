@@ -10,7 +10,7 @@ const TK_EXT = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'svg'
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => (Math.round(n * 100) / 100).toLocaleString(RN.lang === 'en' ? 'en-GB' : 'bg-BG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const mb = n => (n / 1048576).toFixed(n < 1048576 ? 2 : 1) + ' MB';
-let ME = null, YEARS = [2027, 2028, 2029, 2030], ORGS = [];
+let ME = null, YEARS = [2026, 2027, 2028, 2029, 2030], ORGS = [];
 
 /* ---------- API ---------- */
 async function api(a, { body, json, get } = {}) {

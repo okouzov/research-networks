@@ -175,7 +175,7 @@ tkForm.addEventListener('submit', async e => {
   [...tkForm.files.files].forEach(f => fd.append('files[]', f));
   busy(btn, true);
   try { await api('ticket', { body: fd }); tkForm.reset(); $('#tkFiles').innerHTML = ''; $('#tkCount').textContent = '0 / 2048'; fillTypes();
-    msg(tkForm, null, ['Заявката е изпратена. Ще се свържем с Вас след като проучим проблема.', 'Your request has been sent. We will get back to you once we have looked into the problem.']); }
+    msg(tkForm, null, ['Заявката е изпратена. Ще се свържем с Вас, след като проучим проблема.', 'Your request has been sent. We will get back to you once we have looked into the problem.']); }
   catch (x) { msg(tkForm, x); }
   busy(btn, false);
 });

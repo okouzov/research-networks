@@ -1221,7 +1221,7 @@ body[data-page="sources"] .phero{padding-bottom:24px}body[data-page="sources"] .
 .mbMini canvas{display:block;width:100%;height:100%}
 .mbCheck{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--mut);font-size:14px}
 .mbCheck input{position:absolute;opacity:0;pointer-events:none}
-.mbCheck span{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line2);display:grid;place-items:center}
+.mbCheck input+span{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line2);display:grid;place-items:center}
 .mbCheck input:checked+span{background:var(--gr);border-color:var(--gr)}
 .mbCheck input:checked+span::after{content:'✓';color:#04140a;font-weight:800;font-size:14px}
 .mbTk{margin-bottom:14px}
@@ -1253,3 +1253,10 @@ button.busy{opacity:.6;cursor:progress}
 #orgTable th:first-child{width:36%}#orgTable td:first-child input{min-width:0;width:100%}
 #orgTable td:nth-child(2) input{max-width:64px;padding-left:6px;padding-right:6px}#orgTable th:first-child{width:46%}
 .mbApp form .mbErr,.mbApp form .mbOk{margin:-6px 0 18px}
+
+/* member area: e-mail settings + ticket mail status */
+.mbBtns{display:flex;gap:12px;flex-wrap:wrap}
+.mbTkMail{font-size:.85rem;margin:6px 0 2px;padding:6px 10px;border-radius:8px;display:inline-block}
+.mbTkMail.ok{background:rgba(46,160,90,.12);color:#2e8a52}
+.mbTkMail.bad{background:rgba(210,60,60,.12);color:#c03c3c}
+#mailForm .mbCheck{margin:-6px 0 14px}

@@ -47,6 +47,7 @@
           <a href="#orgs" data-v="orgs" data-op><span lang="bg">Данни за сдружителите</span><span lang="en">Member data</span></a>
           <a href="#balance" data-v="balance" data-op><span lang="bg">Баланс</span><span lang="en">Balance</span></a>
           <a href="#tickets" data-v="tickets" data-op><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></a>
+          <a href="#mail" data-v="mail" data-op><span lang="bg">Поща</span><span lang="en">E-mail</span></a>
         </nav>
         <button class="btn mbWide" id="logoutBtn" type="button"><span lang="bg">Изход</span><span lang="en">Sign out</span></button>
       </aside>
@@ -150,6 +151,32 @@
           <h2><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></h2>
           <div id="tkList"></div>
         </div>
+        <!-- operator: e-mail settings for TechCare notifications -->
+        <div class="mbView" data-v="mail">
+          <h2><span lang="bg">Поща за известия</span><span lang="en">Notification e-mail</span></h2>
+          <p class="note mbSmall"><span lang="bg">Известията за нови заявки в NRN TechCare се изпращат през реална пощенска кутия (SMTP), за да не попадат в спам. Въведете данните на кутията, от която да се изпраща — например служебна поща на домейна или Gmail с „парола за приложение“. Паролата се пази на сървъра и не се показва отново.</span><span lang="en">Notifications about new NRN TechCare requests are sent through a real mailbox (SMTP) so that they do not end up in spam. Enter the details of the mailbox to send from — for example a mailbox on the organisation’s domain, or Gmail with an “app password”. The password is kept on the server and is never shown again.</span></p>
+          <form class="card mbNarrow" id="mailForm" novalidate>
+            <div class="mbRow2">
+              <label class="mbField"><span><span lang="bg">SMTP сървър</span><span lang="en">SMTP server</span></span><input name="host" placeholder="smtp.hostinger.com" autocomplete="off"></label>
+              <label class="mbField"><span><span lang="bg">Порт</span><span lang="en">Port</span></span><input name="port" inputmode="numeric" placeholder="465"></label>
+            </div>
+            <label class="mbField"><span><span lang="bg">Защита</span><span lang="en">Security</span></span><select name="secure"><option value="ssl">SSL/TLS (465)</option><option value="tls">STARTTLS (587)</option><option value="none">—</option></select></label>
+            <label class="mbField"><span><span lang="bg">Потребител (обикновено имейлът на кутията)</span><span lang="en">Username (usually the mailbox address)</span></span><input name="user" autocomplete="off"></label>
+            <label class="mbField"><span><span lang="bg">Парола</span><span lang="en">Password</span></span><input name="pass" type="password" autocomplete="new-password"></label>
+            <label class="mbCheck mbSmall" id="mailClearWrap" hidden><input type="checkbox" name="clear_pass"><span></span> <span lang="bg">Изтрий запазената парола</span><span lang="en">Remove the saved password</span></label>
+            <div class="mbRow2">
+              <label class="mbField"><span><span lang="bg">Имейл на подателя</span><span lang="en">Sender e-mail</span></span><input name="from" type="email" autocomplete="off"></label>
+              <label class="mbField"><span><span lang="bg">Име на подателя</span><span lang="en">Sender name</span></span><input name="from_name" placeholder="NRN TechCare"></label>
+            </div>
+            <label class="mbField"><span><span lang="bg">Получател на известията</span><span lang="en">Notifications go to</span></span><input name="to" type="email"></label>
+            <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
+            <div class="mbBtns">
+              <button class="btn pri" type="submit"><span lang="bg">Запази</span><span lang="en">Save</span></button>
+              <button class="btn" type="button" id="mailTest"><span lang="bg">Изпрати тестов имейл</span><span lang="en">Send a test e-mail</span></button>
+            </div>
+          </form>
+        </div>
+
       </div>
     </section>
   </div>

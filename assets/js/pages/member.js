@@ -64,7 +64,7 @@ function show(v) {
   $$('#mbNav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   $$('.mbView').forEach(s => s.hidden = s.dataset.v !== v);
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
-  ({ invoices: loadInvoices, upload: fillUpload, orgs: renderOrgs, balance: loadBalance, tickets: loadTickets }[v] || (() => {}))();
+  ({ invoices: loadInvoices, upload: fillUpload, orgs: renderOrgs, balance: loadBalance, tickets: loadTickets, mail: loadMail }[v] || (() => {}))();
 }
 $('#mbNav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); show(a.dataset.v); });
 
@@ -307,6 +307,7 @@ async function loadTickets() {
   $('#tkList').innerHTML = d.tickets.map(t => `<article class="card mbTk${t.done ? ' done' : ''}" data-id="${t.id}">
     <header><b>${L(...TYPES[t.type])}</b><span>${new Date(t.created).toLocaleString(RN.lang === 'en' ? 'en-GB' : 'bg-BG')}</span></header>
     <div class="mbTkWho">${esc(t.name || '')} &lt;<a href="mailto:${esc(t.email)}">${esc(t.email)}</a>&gt;${t.org ? ' · ' + esc(t.org) : ''}</div>
+    ${'mailed' in t ? (t.mailed ? `<div class="mbTkMail ok">✓ ${L('Известието е изпратено по имейл.', 'The notification was e-mailed.')}</div>` : `<div class="mbTkMail bad">✗ ${L('Известието не беше изпратено по имейл', 'The notification e-mail was not sent')}${t.mail_error ? ': ' + esc(t.mail_error) : ''}</div>`) : ''}
     <p class="mbTkText">${esc(t.text).replace(/\n/g, '<br>')}</p>
     ${t.files.length ? `<ul class="mbFiles">${t.files.map((f, n) => `<li><a href="${fileUrl('ticket', { id: t.id, n })}" target="_blank" rel="noopener">${esc(f.name)}</a> <small>${mb(f.size)}</small></li>`).join('')}</ul>` : ''}
     <footer><label class="mbCheck"><input type="checkbox" data-done${t.done ? ' checked' : ''}><span></span> ${L('Решена', 'Resolved')}</label><button class="btn" type="button" data-del>${L('Изтрий', 'Delete')}</button></footer></article>`).join('');
@@ -317,11 +318,44 @@ $('#tkList').addEventListener('click', async e => { const b = e.target.closest('
   if (!confirm(RN.lang === 'en' ? 'Delete this request and its attachments?' : 'Да изтрия ли заявката и прикачените файлове?')) return;
   try { await api('ticket_update', { json: { id: card.dataset.id, delete: true } }); card.remove(); } catch (x) { alert(RN.lang === 'en' ? x.en : x.bg); } });
 
+/* ---------- operator: notification e-mail (SMTP) ---------- */
+async function loadMail() {
+  const f = $('#mailForm'); msg(f);
+  let d; try { d = await api('mail_get'); } catch (x) { msg(f, x); return; }
+  const m = d.mail;
+  ['host', 'user', 'from', 'from_name', 'to'].forEach(k => f[k].value = m[k] || '');
+  f.port.value = m.port || ''; f.secure.value = m.secure || 'ssl';
+  f.pass.value = ''; f.clear_pass.checked = false;
+  f.pass.placeholder = m.has_pass ? (RN.lang === 'en' ? '•••••••• (saved — leave empty to keep it)' : '•••••••• (запазена — оставете празно, за да не се сменя)') : '';
+  $('#mailClearWrap').hidden = !m.has_pass;
+}
+$('#mailForm').secure.addEventListener('change', e => { const p = $('#mailForm').port; if (!p.value || p.value === '465' || p.value === '587') p.value = { ssl: '465', tls: '587' }[e.target.value] || p.value; });
+async function saveMail() {
+  const f = $('#mailForm');
+  if (!f.to.value.trim()) throw { bg: 'Въведете получател на известията.', en: 'Enter who should receive the notifications.' };
+  const json = { host: f.host.value.trim(), port: f.port.value.trim(), secure: f.secure.value, user: f.user.value.trim(), pass: f.pass.value,
+    clear_pass: f.clear_pass.checked, from: f.from.value.trim(), from_name: f.from_name.value.trim(), to: f.to.value.trim() };
+  await api('mail_save', { json });
+}
+$('#mailForm').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, btn = f.querySelector('[type=submit]'); msg(f); busy(btn, true);
+  try { await saveMail(); await loadMail(); msg(f, null, ['Настройките са запазени.', 'The settings have been saved.']); }
+  catch (x) { msg(f, x); }
+  busy(btn, false);
+});
+$('#mailTest').addEventListener('click', async e => {
+  const f = $('#mailForm'), btn = e.currentTarget; msg(f); busy(btn, true);
+  try { await saveMail(); const d = await api('mail_test', { json: {} }); await loadMail();
+    msg(f, null, [`Тестовият имейл е изпратен до ${esc(d.to)}. Проверете пощата (и папка „Спам“).`, `The test e-mail has been sent to ${esc(d.to)}. Check the inbox (and the Spam folder).`]); }
+  catch (x) { msg(f, x); }
+  busy(btn, false);
+});
+
 /* language switch: redraw the parts built in JS */
 document.addEventListener('rn:lang', () => {
   fillTypes(); if (!ME) return;
   fillProfile(); const v = location.hash.slice(1);
-  if (v === 'invoices') renderInvGrid(); if (v === 'upload') fillUpload(); if (v === 'orgs') drawOrgs(); if (v === 'balance' && BAL.length) { loadBalance(); } if (v === 'tickets') loadTickets();
+  if (v === 'invoices') renderInvGrid(); if (v === 'upload') fillUpload(); if (v === 'orgs') drawOrgs(); if (v === 'balance' && BAL.length) { loadBalance(); } if (v === 'tickets') loadTickets(); if (v === 'mail') loadMail();
 });
 
 /* start */

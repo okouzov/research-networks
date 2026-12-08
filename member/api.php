@@ -201,14 +201,60 @@ case 'ticket':
     $t = ['id' => $tid, 'kind' => $w['kind'], 'by' => $w['id'], 'org' => $p['org'] ?? '', 'name' => $p['name'], 'email' => $p['email'], 'type' => $type, 'text' => $text, 'files' => $saved, 'created' => now(), 'done' => false];
     $db['tickets'][] = $t; return $t;
   });
-  /* notification e-mail (the ticket is stored even if mail() is not available) */
+  /* notification e-mail; the request is stored either way, and its e-mail status is kept with it */
   $types = ['connectivity' => 'Проблем със свързаност', 'ddos' => 'DDoS атака', 'unreachable' => 'Недостъпен адрес', 'other' => 'Друго'];
-  $host = preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
-  $link = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . dirname(dirname($_SERVER['SCRIPT_NAME'])) . '/member.html#tickets';
-  $body = "Нова заявка в NRN TechCare\n\nОт: {$t['name']} <{$t['email']}>\nОрганизация: " . ($t['org'] ?: '—') . "\nТип: {$types[$type]}\nВреме: " . date('d.m.Y H:i') . "\n\n$text\n\nПрикачени файлове: " . count($saved) . "\nПреглед: " . str_replace('//member', '/member', $link) . "\n";
-  $hdr = "From: NRN TechCare <noreply@$host>\r\nReply-To: {$t['email']}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
-  $mailed = function_exists('mail') ? @mail(NRN_TICKET_TO, '=?UTF-8?B?' . base64_encode('NRN TechCare: ' . $types[$type] . ($t['org'] ? ' — ' . $t['org'] : '')) . '?=', $body, $hdr) : false;
-  out(['ok' => true, 'id' => $tid, 'mailed' => (bool)$mailed]);
+  $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+  $base = rtrim(strtr(dirname(dirname($_SERVER['SCRIPT_NAME'])), '\\', '/'), '/');
+  $link = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . $base . '/member.html#tickets';
+  $body = "Нова заявка в NRN TechCare
+
+От: {$t['name']} <{$t['email']}>
+Организация: " . ($t['org'] ?: '—') . "
+Тип: {$types[$type]}
+Време: " . date('d.m.Y H:i') . "
+
+$text
+
+Прикачени файлове: " . count($saved) . "
+Преглед: $link
+";
+  [$mailed, $why] = send_mail(mail_settings()['to'] ?: NRN_TICKET_TO, 'NRN TechCare: ' . $types[$type] . ($t['org'] ? ' — ' . $t['org'] : ''), $body, $t['email']);
+  with_db(function (&$db) use ($tid, $mailed, $why) { foreach ($db['tickets'] as &$x) if ($x['id'] === $tid) { $x['mailed'] = $mailed; $x['mail_error'] = $why; } unset($x); });
+  if (!$mailed) error_log('NRN TechCare mail failed: ' . $why);
+  out(['ok' => true, 'id' => $tid, 'mailed' => $mailed]);
+
+/* ---------- e-mail settings (operators) ---------- */
+case 'mail_get':
+  need_op(); $m = mail_settings(); $m['has_pass'] = $m['pass'] !== ''; unset($m['pass']);
+  out(['ok' => true, 'mail' => $m]);
+
+case 'mail_save':
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $m = mail_settings();
+  $host = trim($in['host'] ?? ''); $port = (int)($in['port'] ?? 0); $secure = $in['secure'] ?? 'ssl';
+  $to = trim($in['to'] ?? ''); $from = trim($in['from'] ?? '');
+  if ($host !== '' && !preg_match('/^[a-z0-9.-]+$/i', $host)) fail('Невалиден SMTP сървър.', 'Invalid SMTP server.');
+  if (!in_array($secure, ['ssl', 'tls', 'none'], true)) $secure = 'ssl';
+  if ($port === 0) $port = $secure === 'ssl' ? 465 : 587;
+  if ($host !== '' && ($port < 1 || $port > 65535)) fail('Невалиден порт.', 'Invalid port.');
+  if (!in_array($secure, ['ssl', 'tls', 'none'], true)) $secure = 'ssl';
+  if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) fail('Невалиден имейл на получателя.', 'Invalid recipient e-mail.');
+  if ($from !== '' && !filter_var($from, FILTER_VALIDATE_EMAIL)) fail('Невалиден имейл на подателя.', 'Invalid sender e-mail.');
+  $m = ['host' => $host, 'port' => $port ?: 465, 'secure' => $secure, 'user' => trim($in['user'] ?? ''), 'pass' => ($in['pass'] ?? '') !== '' ? (string)$in['pass'] : $m['pass'],
+    'from' => $from, 'from_name' => mb_substr(trim($in['from_name'] ?? '') ?: 'NRN TechCare', 0, 80), 'to' => $to];
+  if (!empty($in['clear_pass'])) $m['pass'] = '';
+  save_mail_settings($m);
+  out(['ok' => true]);
+
+case 'mail_test':
+  $w = need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $to = mail_settings()['to'] ?: NRN_TICKET_TO;
+  [$ok, $why] = send_mail($to, 'NRN TechCare: тестов имейл', "Това е тестов имейл от входа за членове на NRN BG.
+Ако го виждате, известията за заявки в NRN TechCare ще пристигат на този адрес.
+
+Време: " . date('d.m.Y H:i'));
+  if (!$ok) fail('Имейлът не беше изпратен: ' . $why, 'The e-mail was not sent: ' . $why);
+  out(['ok' => true, 'to' => $to]);
 
 case 'tickets':
   need_op(); $db = read_db();

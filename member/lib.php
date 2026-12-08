@@ -158,3 +158,66 @@ function send_file(string $path, string $mime, string $name, bool $inline = true
   readfile($path);
   exit;
 }
+
+/* ---------- e-mail ----------
+   Settings live in storage/mail.json (outside the site, never in git) and are edited by the operators in the "Поща" menu.
+   With an SMTP server set, mail goes through that real mailbox (much more likely to reach Gmail); otherwise PHP mail(). */
+function mail_settings(): array {
+  $p = storage_dir() . '/mail.json';
+  $d = is_file($p) ? (json_decode(file_get_contents($p), true) ?: []) : [];
+  return $d + ['host' => '', 'port' => 465, 'secure' => 'ssl', 'user' => '', 'pass' => '', 'from' => '', 'from_name' => 'NRN TechCare', 'to' => NRN_TICKET_TO];
+}
+function save_mail_settings(array $s): void {
+  $p = storage_dir() . '/mail.json';
+  file_put_contents($p, json_encode($s, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+  @chmod($p, 0600);
+}
+function mime_header(string $s): string { return preg_match('/[^\x20-\x7e]/', $s) ? '=?UTF-8?B?' . base64_encode($s) . '?=' : $s; }
+
+/** Sends a plain-text e-mail. Returns [true, ''] or [false, 'reason']. */
+function send_mail(string $to, string $subject, string $body, string $replyTo = ''): array {
+  $s = mail_settings();
+  $host = preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
+  $from = $s['from'] ?: ($s['user'] ?: "noreply@$host");
+  $msgId = '<' . bin2hex(random_bytes(8)) . '@' . (explode('@', $from)[1] ?? $host) . '>';
+  $hdr = ['Date: ' . date('r'), 'From: ' . mime_header($s['from_name'] ?: 'NRN TechCare') . " <$from>", "To: <$to>", 'Subject: ' . mime_header($subject),
+    "Message-ID: $msgId", 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64'];
+  if ($replyTo && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) $hdr[] = "Reply-To: <$replyTo>";
+  $b64 = rtrim(chunk_split(base64_encode($body), 76, "\r\n"));
+  if (!$s['host']) {
+    if (!function_exists('mail')) return [false, 'mail() is not available'];
+    $extra = implode("\r\n", array_filter($hdr, fn($h) => !preg_match('/^(To|Subject):/', $h)));
+    $ok = @mail($to, mime_header($subject), $b64, $extra, '-f' . $from);
+    return $ok ? [true, ''] : [false, 'PHP mail() refused the message'];
+  }
+  return smtp_send($s, $from, $to, implode("\r\n", $hdr) . "\r\n\r\n" . $b64);
+}
+
+function smtp_send(array $s, string $from, string $to, string $data): array {
+  $port = (int)$s['port'] ?: 465; $secure = $s['secure'];
+  $remote = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $s['host'] . ':' . $port;
+  $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true]]);
+  $fp = @stream_socket_client($remote, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $ctx);
+  if (!$fp) return [false, "Cannot connect to {$s['host']}:$port ($errstr)"];
+  stream_set_timeout($fp, 15);
+  $read = function () use ($fp) { $all = ''; while (($l = fgets($fp, 1024)) !== false) { $all .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; } return $all; };
+  $cmd = function (string $c, array $ok) use ($fp, $read) { if ($c !== '') fwrite($fp, $c . "\r\n"); $r = $read(); if (!in_array((int)substr($r, 0, 3), $ok, true)) throw new RuntimeException(trim($r) ?: 'no answer'); return $r; };
+  $me = preg_replace('/[^a-z0-9.-]/i', '', preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost';
+  try {
+    $cmd('', [220]);
+    $cmd("EHLO $me", [250]);
+    if ($secure === 'tls') {
+      $cmd('STARTTLS', [220]);
+      if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) throw new RuntimeException('STARTTLS failed');
+      $cmd("EHLO $me", [250]);
+    }
+    if ($s['user'] !== '') { $cmd('AUTH LOGIN', [334]); $cmd(base64_encode($s['user']), [334]); $cmd(base64_encode($s['pass']), [235]); }
+    $cmd("MAIL FROM:<$from>", [250]);
+    $cmd("RCPT TO:<$to>", [250, 251]);
+    $cmd('DATA', [354]);
+    $cmd(preg_replace('/^\./m', '..', $data) . "\r\n.", [250]);
+    $cmd('QUIT', [221]);
+    fclose($fp);
+    return [true, ''];
+  } catch (Throwable $e) { @fclose($fp); return [false, 'SMTP: ' . mb_substr($e->getMessage(), 0, 300)]; }
+}

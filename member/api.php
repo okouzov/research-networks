@@ -109,6 +109,7 @@ case 'invoice_add':
   $rel = 'invoices/' . id() . '.pdf';
   $res = with_db(function (&$db) use ($org, $year, $month, $f, $rel) {
     $i = org_index($db, $org); if ($i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
+    if ((int)$db['orgs'][$i]['fee'] <= 0) fail('За този сдружител не е зададена месечна вноска. Задайте я първо в „Данни за сдружителите“.', 'No monthly fee is set for this member. Set it first in “Member data”.');
     foreach ($db['invoices'] as $v) if ($v['org'] === $org && $v['year'] === $year && $v['month'] === $month)
       fail('За този сдружител вече има фактура за избрания месец. Изтрийте я от „Баланс“, ако искате да я замените.', 'This member already has an invoice for the chosen month. Delete it in “Balance” to replace it.');
     if (!move_uploaded_file($f['tmp_name'], storage_dir() . '/' . $rel)) fail('Файлът не можа да се запише.', 'The file could not be saved.', 500);
@@ -147,7 +148,8 @@ case 'org_save':
   $id = $in['id'] ?? ''; $name = trim($in['name'] ?? ''); $fee = $in['fee'] ?? '';
   $rn = trim($in['rep_name'] ?? ''); $re = trim($in['rep_email'] ?? ''); $pw = (string)($in['pass'] ?? '');
   if ($name === '') fail('Липсва име на сдружителя.', 'The member organisation name is missing.');
-  if ($fee === '' || !is_numeric($fee) || $fee < 0) fail('Месечната вноска трябва да е число (0 или повече).', 'The monthly fee must be a number (0 or more).');
+  $fee = trim((string)$fee);
+  if ($fee === '' || !ctype_digit($fee) || ((int)$fee) % 500 !== 0) fail('Месечната вноска на „' . $name . '“ трябва да е цяло число в евро, кратно на 500 (например 500, 1000, 1500).', 'The monthly fee of “' . $name . '” must be a whole number of euros, a multiple of 500 (e.g. 500, 1000, 1500).');
   if ($re !== '' && !filter_var($re, FILTER_VALIDATE_EMAIL)) fail('Имейлът на представителя не е валиден.', 'The representative’s e-mail is not valid.');
   if ($pw !== '' && mb_strlen($pw) < 6) fail('Паролата трябва да е поне 6 знака.', 'The password must be at least 6 characters.');
   $row = with_db(function (&$db) use ($id, $name, $fee, $rn, $re, $pw) {
@@ -156,7 +158,7 @@ case 'org_save':
     if ($id !== '' && $i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
     if ($i === null) { $db['orgs'][] = ['id' => id(), 'name' => '', 'fee' => 0, 'rep' => ['name' => '', 'email' => '', 'pass' => null, 'photo' => null]]; $i = count($db['orgs']) - 1; }
     $o = &$db['orgs'][$i];
-    $o['name'] = $name; $o['fee'] = round((float)$fee, 2); $o['rep']['name'] = $rn;
+    $o['name'] = $name; $o['fee'] = (int)$fee; $o['rep']['name'] = $rn;
     $newMail = lc($re) !== lc($o['rep']['email']);
     $o['rep']['email'] = $re;
     if ($pw !== '') $o['rep']['pass'] = password_hash($pw, PASSWORD_DEFAULT);

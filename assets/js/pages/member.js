@@ -194,7 +194,7 @@ function fillUpload() {
 }
 function upFee() {
   const o = ORGS.find(x => x.id === $('#uploadForm').org.value);
-  $('#upFee').innerHTML = o ? L(`Месечна вноска: <b>${money(o.fee)}</b> — тя ще бъде сумата по фактурата (може да се поправи в „Баланс“).`, `Monthly fee: <b>${money(o.fee)}</b> — it becomes the invoice amount (can be corrected in “Balance”).`) : '';
+  $('#upFee').innerHTML = o && !(o.fee > 0) ? `<span class="mbWarn">${L('За този сдружител не е зададена месечна вноска — задайте я в „Данни за сдружителите“.', 'No monthly fee is set for this member — set it in “Member data”.')}</span>` : o ? L(`Месечна вноска: <b>${money(o.fee)}</b> — тя ще бъде сумата по фактурата (може да се поправи в „Баланс“).`, `Monthly fee: <b>${money(o.fee)}</b> — it becomes the invoice amount (can be corrected in “Balance”).`) : '';
 }
 $('#uploadForm').org.addEventListener('change', upFee);
 $('#uploadForm').addEventListener('submit', async e => {
@@ -223,17 +223,19 @@ function renderOrgs() {
 }
 function drawOrgs() {
   const t = $('#orgTable');
-  t.innerHTML = `<thead><tr><th>${L('Сдружител', 'Member organisation')}</th><th>${L('Представител', 'Representative')}</th><th>${L('Имейл', 'E-mail')}</th><th>${L('Нова парола', 'New password')}</th><th>${L('Месечна вноска, €', 'Monthly fee, €')}</th><th>${L('Дълг', 'Due')}</th><th></th></tr></thead><tbody>` +
+  t.innerHTML = `<thead><tr><th>${L('Сдружител', 'Member organisation')}</th><th>${L('Месечна вноска, €', 'Monthly fee, €')}</th><th>${L('Представител', 'Representative')}</th><th>${L('Имейл', 'E-mail')}</th><th>${L('Нова парола', 'New password')}</th><th>${L('Дълг', 'Due')}</th><th></th></tr></thead><tbody>` +
     ORG_ROWS.map((o, i) => `<tr data-i="${i}" class="${o.dirty ? 'dirty' : ''}">
       <td><input data-k="name" value="${esc(o.name)}" placeholder="${RN.lang === 'en' ? 'Name' : 'Име'}"></td>
+      <td><input data-k="fee" type="number" min="0" step="500" value="${o.fee}" class="num${feeOk(o.fee) ? '' : ' bad'}"></td>
       <td><input data-k="rep_name" value="${esc(o.rep_name)}"></td>
       <td><input data-k="rep_email" type="email" value="${esc(o.rep_email)}"></td>
       <td><input data-k="pass" type="text" value="${esc(o.pass)}" placeholder="${o.has_pass ? '••••••' : ''}" autocomplete="off"></td>
-      <td><input data-k="fee" type="number" min="0" step="0.01" value="${o.fee}" class="num"></td>
       <td class="num">${o.id ? money(o.due || 0) : '—'}</td>
       <td><button class="mbX" type="button" data-del="${i}" title="${RN.lang === 'en' ? 'Delete' : 'Изтрий'}">✕</button></td></tr>`).join('') + '</tbody>';
 }
-$('#orgTable').addEventListener('input', e => { const inp = e.target.closest('input'); if (!inp) return; const tr = inp.closest('tr'), r = ORG_ROWS[+tr.dataset.i]; r[inp.dataset.k] = inp.value; r.dirty = true; tr.classList.add('dirty'); });
+const feeOk = v => /^\d+$/.test(String(v).trim()) && +v % 500 === 0;
+$('#orgTable').addEventListener('input', e => { const inp = e.target.closest('input'); if (!inp) return; const tr = inp.closest('tr'), r = ORG_ROWS[+tr.dataset.i]; r[inp.dataset.k] = inp.value; r.dirty = true; tr.classList.add('dirty');
+  if (inp.dataset.k === 'fee') inp.classList.toggle('bad', !feeOk(inp.value)); });
 $('#orgAdd').addEventListener('click', () => { ORG_ROWS.unshift({ id: '', name: '', fee: 0, rep_name: '', rep_email: '', pass: '', has_pass: false, due: 0, dirty: true }); drawOrgs(); $('#orgTable tbody input').focus(); });
 $('#orgTable').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return; const r = ORG_ROWS[+b.dataset.del];
@@ -246,6 +248,8 @@ $('#orgSave').addEventListener('click', async e => {
   const btn = e.currentTarget, rows = ORG_ROWS.filter(r => r.dirty);
   flash($('#orgErr')); flash($('#orgOk'));
   if (!rows.length) return flash($('#orgOk'), null, ['Няма промени за запазване.', 'There are no changes to save.']);
+  const badFee = rows.find(r => !feeOk(r.fee));
+  if (badFee) return flash($('#orgErr'), { bg: `Месечната вноска на „${badFee.name || '(без име)'}“ трябва да е цяло число в евро, кратно на 500 (например 500, 1000, 1500).`, en: `The monthly fee of “${badFee.name || '(no name)'}” must be a whole number of euros, a multiple of 500 (e.g. 500, 1000, 1500).` });
   busy(btn, true); let n = 0;
   for (const r of rows) {
     try { await api('org_save', { json: { id: r.id, name: r.name, fee: r.fee, rep_name: r.rep_name, rep_email: r.rep_email, pass: r.pass } }); n++; }

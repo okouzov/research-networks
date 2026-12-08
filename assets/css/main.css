@@ -1236,5 +1236,6 @@ button.busy{opacity:.6;cursor:progress}
 @media (max-width:560px){.mbInvGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mbSums{grid-template-columns:1fr}.mbRow2{grid-template-columns:1fr}}
 .mbApp [hidden]{display:none!important}.mbTblWrap:has(table:empty){display:none}
 #balTable{min-width:520px}
-#orgTable{min-width:1080px}#orgTable td:first-child input{min-width:330px}#orgTable td:nth-child(2) input{min-width:170px}#orgTable td:nth-child(3) input{min-width:190px}#orgTable td:nth-child(4) input{max-width:120px}
+#orgTable{min-width:1080px}#orgTable td:first-child input{min-width:330px}#orgTable td:nth-child(2) input{min-width:170px}#orgTable td:nth-child(3) input{min-width:190px}#orgTable td:nth-child(5) input{max-width:120px}
 .mbApp .mbErr,.mbLogin .mbErr{color:var(--rd)!important}.mbApp .mbOk{color:var(--gr)!important}#ticketForm>.note{margin:0 0 16px}
+#orgTable td:nth-child(2) input{min-width:0;max-width:110px}#orgTable td:nth-child(3) input{min-width:170px}#orgTable td:nth-child(4) input{min-width:190px}.mbTable input.bad{border-color:var(--rd)}.mbWarn{color:var(--am)}

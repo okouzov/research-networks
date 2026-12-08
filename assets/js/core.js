@@ -140,7 +140,7 @@ function blind(nav) {
 function shell() {
   const page = document.body.dataset.page;
   /* the NRN BG page is the site's lead page: it gets its own logo (white on dark, black on light) */
-  const nrn = page === 'bulgaria';
+  const nrn = page === 'bulgaria' || page === 'member';
   const BRAND = nrn
     ? `<a class="logo nrnBrand" href="bulgaria.html"><img class="nrnLogo onDark" src="assets/img/nrn-logo-white.svg" alt=""><img class="nrnLogo onLight" src="assets/img/nrn-logo.svg" alt=""><span>NRN BG</span></a>`
     : `<a class="logo" href="home.html">${LOGO}R&amp;E<span class="grad">·NET</span></a>`;

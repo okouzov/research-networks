@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="bg" data-lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="rn-title" data-bg="Вход за членове" data-en="Member Login">
+<title>Вход за членове · NRN BG</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{var t=new URLSearchParams(location.search).get("theme")||localStorage.getItem("renet-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body data-page="member">
+<div id="shell-nav"></div>
+
+<main class="mbMain">
+  <div class="wrap">
+
+    <!-- login -->
+    <section class="mbLogin" id="mbLogin" hidden>
+      <div class="card mbLoginCard">
+        <div class="kicker"><span lang="bg">NRN BG · членове</span><span lang="en">NRN BG · members</span></div>
+        <h2><span lang="bg">Вход за <span class="grad">членове</span></span><span lang="en">Member <span class="grad">login</span></span></h2>
+        <form id="loginForm" autocomplete="on" novalidate>
+          <label class="mbField"><span><span lang="bg">Имейл</span><span lang="en">E-mail</span></span><input type="email" name="email" autocomplete="username" required></label>
+          <label class="mbField"><span><span lang="bg">Парола</span><span lang="en">Password</span></span><input type="password" name="pass" autocomplete="current-password" required></label>
+          <p class="mbErr" id="loginErr" hidden></p>
+          <button class="btn pri mbWide" type="submit"><span lang="bg">Вход</span><span lang="en">Sign in</span></button>
+        </form>
+        <p class="note mbSmall"><span lang="bg">Забравена парола? Пишете на <a href="mailto:office@nrn.bg">office@nrn.bg</a>.</span><span lang="en">Forgotten password? Write to <a href="mailto:office@nrn.bg">office@nrn.bg</a>.</span></p>
+      </div>
+    </section>
+
+    <!-- member area -->
+    <section class="mbApp" id="mbApp" hidden>
+      <aside class="mbSide">
+        <div class="mbWho"><div class="mbAvatar" id="sideAvatar"></div><div><b id="sideName"></b><small id="sideOrg"></small></div></div>
+        <nav class="mbNav" id="mbNav">
+          <a href="#profile" data-v="profile"><span lang="bg">Профил</span><span lang="en">Profile</span></a>
+          <a href="#invoices" data-v="invoices" data-member><span lang="bg">Фактури и вноски</span><span lang="en">Invoices &amp; fees</span></a>
+          <a href="#monitoring" data-v="monitoring"><span lang="bg">Мониторинг и трафик</span><span lang="en">Monitoring &amp; traffic</span></a>
+          <a href="#techcare" data-v="techcare" data-member>NRN TechCare</a>
+          <div class="mbNavOp" data-op><span lang="bg">Оператор</span><span lang="en">Operator</span></div>
+          <a href="#upload" data-v="upload" data-op><span lang="bg">Качване на фактури</span><span lang="en">Upload invoices</span></a>
+          <a href="#orgs" data-v="orgs" data-op><span lang="bg">Данни за сдружителите</span><span lang="en">Member data</span></a>
+          <a href="#balance" data-v="balance" data-op><span lang="bg">Баланс</span><span lang="en">Balance</span></a>
+          <a href="#tickets" data-v="tickets" data-op><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></a>
+        </nav>
+        <button class="btn mbWide" id="logoutBtn" type="button"><span lang="bg">Изход</span><span lang="en">Sign out</span></button>
+      </aside>
+
+      <div class="mbBody">
+        <!-- profile -->
+        <div class="mbView" data-v="profile">
+          <h2><span lang="bg">Профил</span><span lang="en">Profile</span></h2>
+          <div class="mbGrid2">
+            <form class="card" id="profileForm" novalidate>
+              <h3><span lang="bg">Оторизиран представител</span><span lang="en">Authorised representative</span></h3>
+              <div class="mbPhotoRow"><div class="mbAvatar big" id="profAvatar"></div>
+                <label class="btn mbFileBtn"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" hidden><span lang="bg">Смени снимката</span><span lang="en">Change photo</span></label></div>
+              <label class="mbField"><span><span lang="bg">Име</span><span lang="en">Name</span></span><input type="text" name="name" maxlength="120"></label>
+              <label class="mbField"><span><span lang="bg">Имейл</span><span lang="en">E-mail</span></span><input type="email" name="email" readonly></label>
+              <label class="mbField" id="profOrgRow"><span><span lang="bg">Организация</span><span lang="en">Organisation</span></span><input type="text" name="org" readonly></label>
+              <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
+              <button class="btn pri" type="submit"><span lang="bg">Запази</span><span lang="en">Save</span></button>
+            </form>
+            <form class="card" id="passForm" novalidate>
+              <h3><span lang="bg">Смяна на парола</span><span lang="en">Change password</span></h3>
+              <label class="mbField"><span><span lang="bg">Текуща парола</span><span lang="en">Current password</span></span><input type="password" name="current" autocomplete="current-password"></label>
+              <label class="mbField"><span><span lang="bg">Нова парола (поне 6 знака)</span><span lang="en">New password (at least 6 characters)</span></span><input type="password" name="next" autocomplete="new-password"></label>
+              <label class="mbField"><span><span lang="bg">Повторете новата парола</span><span lang="en">Repeat the new password</span></span><input type="password" name="again" autocomplete="new-password"></label>
+              <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
+              <button class="btn pri" type="submit"><span lang="bg">Смени паролата</span><span lang="en">Change password</span></button>
+            </form>
+          </div>
+        </div>
+
+        <!-- invoices (member) -->
+        <div class="mbView" data-v="invoices">
+          <h2><span lang="bg">Фактури и вноски</span><span lang="en">Invoices &amp; fees</span></h2>
+          <div class="mbSums" id="invSums"></div>
+          <div class="skTabs mbYears" id="invYears"></div>
+          <div class="mbInvGrid" id="invGrid"></div>
+          <p class="note mbSmall"><span lang="bg">Щракнете върху фактура, за да я отворите. Платените фактури са в зелено.</span><span lang="en">Click an invoice to open it. Paid invoices are shown in green.</span></p>
+        </div>
+
+        <!-- monitoring -->
+        <div class="mbView" data-v="monitoring">
+          <h2><span lang="bg">Мониторинг на линии и трафична статистика</span><span lang="en">Line monitoring and traffic statistics</span></h2>
+          <div class="wip"><svg class="wipIco" viewBox="0 0 120 120" aria-hidden="true"><g class="wipGear"><path d="M60 22l6 1 2 9 7 3 8-5 8 8-5 8 3 7 9 2v12l-9 2-3 7 5 8-8 8-8-5-7 3-2 9H54l-2-9-7-3-8 5-8-8 5-8-3-7-9-2V54l9-2 3-7-5-8 8-8 8 5 7-3 2-9z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="60" r="13" fill="none" stroke="currentColor" stroke-width="4"/></g><g class="wipCone"><path d="M84 112l12-40h6l12 40z" fill="var(--am)"/><path d="M89 96h20M86 106h26" stroke="#0b1530" stroke-width="5"/><rect x="78" y="110" width="42" height="6" rx="2" fill="var(--am)"/></g></svg>
+            <div><b><span lang="bg">В процес на изграждане</span><span lang="en">Under construction</span></b><p><span lang="bg">Скоро тук ще виждате състоянието на линиите си и статистика за трафика.</span><span lang="en">Soon you will see the state of your lines and traffic statistics here.</span></p></div></div>
+        </div>
+
+        <!-- TechCare form -->
+        <div class="mbView" data-v="techcare">
+          <h2>NRN TechCare</h2>
+          <form class="card mbNarrow" id="ticketForm" novalidate>
+            <p class="note"><span lang="bg">Опишете проблема. Заявката отива директно при екипа по поддръжка.</span><span lang="en">Describe the problem. The request goes straight to the support team.</span></p>
+            <label class="mbField"><span><span lang="bg">Тип проблем</span><span lang="en">Problem type</span></span>
+              <select name="type"><option value=""></option><option value="connectivity"></option><option value="ddos"></option><option value="unreachable"></option><option value="other"></option></select></label>
+            <label class="mbField"><span><span lang="bg">Описание на проблема</span><span lang="en">Problem description</span> <small class="mbCount" id="tkCount">0 / 2048</small></span><textarea name="text" rows="7" maxlength="2048"></textarea></label>
+            <label class="mbField"><span><span lang="bg">Прикачени файлове (до 10, всеки до 10 MB; JPG, JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, PDF)</span><span lang="en">Attachments (up to 10, each up to 10 MB; JPG, JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, PDF)</span></span>
+              <input type="file" name="files" multiple accept=".jpg,.jpeg,.png,.gif,.bmp,.tif,.tiff,.webp,.svg,.pdf"></label>
+            <ul class="mbFiles" id="tkFiles"></ul>
+            <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
+            <button class="btn pri" type="submit"><span lang="bg">Изпрати</span><span lang="en">Send</span></button>
+          </form>
+        </div>
+
+        <!-- operator: upload -->
+        <div class="mbView" data-v="upload">
+          <h2><span lang="bg">Качване на фактури</span><span lang="en">Upload invoices</span></h2>
+          <form class="card mbNarrow" id="uploadForm" novalidate>
+            <label class="mbField"><span><span lang="bg">Сдружител</span><span lang="en">Member organisation</span></span><select name="org" id="upOrg"></select></label>
+            <div class="mbRow2">
+              <label class="mbField"><span><span lang="bg">Година</span><span lang="en">Year</span></span><select name="year" id="upYear"></select></label>
+              <label class="mbField"><span><span lang="bg">Месец</span><span lang="en">Month</span></span><select name="month" id="upMonth"></select></label>
+            </div>
+            <label class="mbField"><span><span lang="bg">Файл с фактурата (PDF до 20 MB)</span><span lang="en">Invoice file (PDF up to 20 MB)</span></span><input type="file" name="file" accept="application/pdf,.pdf"></label>
+            <p class="note mbSmall" id="upFee"></p>
+            <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
+            <button class="btn pri" type="submit"><span lang="bg">Запази</span><span lang="en">Save</span></button>
+          </form>
+        </div>
+
+        <!-- operator: member data -->
+        <div class="mbView" data-v="orgs">
+          <div class="mbHead"><h2><span lang="bg">Данни за сдружителите</span><span lang="en">Member data</span></h2>
+            <button class="btn" type="button" id="orgAdd">+ <span lang="bg">Добави сдружител</span><span lang="en">Add member</span></button></div>
+          <p class="note mbSmall"><span lang="bg">Полето „Нова парола“ оставете празно, ако не я сменяте. При нов имейл без парола се задава 123456.</span><span lang="en">Leave “New password” empty to keep it. A new e-mail without a password gets 123456.</span></p>
+          <div class="card tbl mbTblWrap"><table class="dtable mbTable" id="orgTable"></table></div>
+          <p class="mbErr" id="orgErr" hidden></p><p class="mbOk" id="orgOk" hidden></p>
+          <button class="btn pri" type="button" id="orgSave"><span lang="bg">Запази</span><span lang="en">Save</span></button>
+        </div>
+
+        <!-- operator: balance -->
+        <div class="mbView" data-v="balance">
+          <h2><span lang="bg">Баланс</span><span lang="en">Balance</span></h2>
+          <label class="mbField mbNarrow"><span><span lang="bg">Сдружител</span><span lang="en">Member organisation</span></span><select id="balOrg"></select></label>
+          <div class="mbSums" id="balSums"></div>
+          <div class="card tbl mbTblWrap"><table class="dtable mbTable" id="balTable"></table></div>
+          <p class="mbErr" id="balErr" hidden></p><p class="mbOk" id="balOk" hidden></p>
+          <button class="btn pri" type="button" id="balSave"><span lang="bg">Актуализирай</span><span lang="en">Update</span></button>
+        </div>
+
+        <!-- operator: TechCare requests -->
+        <div class="mbView" data-v="tickets">
+          <h2><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></h2>
+          <div id="tkList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="shell-footer"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/pages/member.js"></script>
+</body>
+</html>

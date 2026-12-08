@@ -1,0 +1,160 @@
+<?php
+/* NRN BG member area — shared helpers.
+   No database: one JSON file (db.json) guarded by an exclusive file lock, plus folders for uploaded files.
+   Storage lives OUTSIDE the web root when possible (…/nrn-storage next to public_html), so a GitHub
+   redeploy of the site can never touch members' data; locally it is set with the NRN_STORAGE variable. */
+
+const NRN_OPERATORS = ['orlinkouzov@gmail.com', 'philip.ivanov@me.com'];
+const NRN_DEFAULT_PASS = '123456';
+const NRN_TICKET_TO = 'orlinkouzov@gmail.com';
+const NRN_YEARS = [2027, 2028, 2029, 2030];
+const NRN_INVOICE_MAX = 20 * 1024 * 1024;
+const NRN_TICKET_FILE_MAX = 10 * 1024 * 1024;
+const NRN_TICKET_MAX_FILES = 10;
+const NRN_PHOTO_MAX = 5 * 1024 * 1024;
+const NRN_TICKET_TYPES = ['connectivity', 'ddos', 'unreachable', 'other'];
+const NRN_TICKET_EXT = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'svg', 'pdf'];
+
+const NRN_SEED_ORGS = [
+  'АБВ тест', 'Аграрен университет - Пловдив', 'Българска академия на науките',
+  'Варненски свободен университет "Черноризец Храбър"', 'Великотърновски университет "Св. св. Кирил и Методий"',
+  'Висше военновъздушно училище "Георги Бенковски"', 'Висше военноморско училище "Н. Й. Вапцаров"',
+  'Висше строително училище "Любен Каравелов"', 'Висше транспортно училище "Тодор Каблешков"',
+  'Висше училище по телекомуникации и пощи', 'Военна академия "Г.С. Раковски"', 'Икономически университет - Варна',
+  'Институт „Големи данни в полза на интелигентното общество“',
+  'Командване за комуникационно-информационна поддръжка и киберотбрана', 'Медицински университет - Плевен',
+  'Медицински университет - София', 'Национален Военен Университет "Васил Левски"',
+  'Национален институт по метеорология и хидрология', 'Орак Инженеринг ЕООД', 'Русенски университет "Ангел Кънчев"',
+  'Софийски университет "Свети Климент Охридски"', 'София Тех Парк АД', 'Стопанска академия "Д. А. Ценов" - Свищов',
+  'Технически университет - Варна', 'Технически университет - Габрово', 'Технически университет - София',
+  'Технически университет - София, филиал Пловдив', 'Университет за национално и световно стопанство',
+  'Университет по библиотекознание и информационни технологии', 'Химикотехнологичен и металургичен университет',
+  'Шуменски университет "Епископ Константин Преславски"', 'Югозападен университет „Неофит Рилски“ - Благоевград',
+];
+
+function storage_dir(): string {
+  static $dir = null;
+  if ($dir !== null) return $dir;
+  $cands = [];
+  if ($e = getenv('NRN_STORAGE')) $cands[] = $e;
+  if (!empty($_SERVER['DOCUMENT_ROOT'])) $cands[] = dirname(realpath($_SERVER['DOCUMENT_ROOT']) ?: $_SERVER['DOCUMENT_ROOT']) . '/nrn-storage';
+  $cands[] = __DIR__ . '/storage';
+  foreach ($cands as $c) {
+    if (!is_dir($c)) @mkdir($c, 0750, true);
+    if (is_dir($c) && is_writable($c)) {
+      foreach (['invoices', 'photos', 'tickets'] as $sub) if (!is_dir("$c/$sub")) @mkdir("$c/$sub", 0750, true);
+      if (str_starts_with(realpath($c), realpath(__DIR__)) && !file_exists("$c/.htaccess"))
+        @file_put_contents("$c/.htaccess", "Require all denied\nDeny from all\n");
+      return $dir = $c;
+    }
+  }
+  throw new RuntimeException('No writable storage folder');
+}
+
+function id(): string { return bin2hex(random_bytes(8)); }
+function now(): string { return gmdate('c'); }
+function lc(string $s): string { return mb_strtolower(trim($s)); }
+
+function seed_db(): array {
+  $db = ['users' => [], 'orgs' => [], 'invoices' => [], 'tickets' => []];
+  foreach (NRN_OPERATORS as $e) $db['users'][] = ['id' => id(), 'email' => $e, 'name' => '', 'pass' => password_hash(NRN_DEFAULT_PASS, PASSWORD_DEFAULT), 'photo' => null];
+  foreach (NRN_SEED_ORGS as $n) $db['orgs'][] = ['id' => id(), 'name' => $n, 'fee' => 0, 'rep' => ['name' => '', 'email' => '', 'pass' => null, 'photo' => null]];
+  return $db;
+}
+
+/** Runs $fn(&$db) under an exclusive lock; saves only when $db changed. */
+function with_db(callable $fn) {
+  $path = storage_dir() . '/db.json';
+  $fh = fopen($path, 'c+');
+  if (!$fh) throw new RuntimeException('db.json cannot be opened');
+  flock($fh, LOCK_EX);
+  $raw = stream_get_contents($fh);
+  $db = $raw ? (json_decode($raw, true) ?: null) : null;
+  $fresh = $db === null;
+  if ($fresh) $db = seed_db();
+  $before = $fresh ? null : $db;
+  try {
+    $res = $fn($db);
+    if ($db !== $before) {
+      ftruncate($fh, 0); rewind($fh);
+      fwrite($fh, json_encode($db, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+      fflush($fh);
+    }
+    return $res;
+  } finally { flock($fh, LOCK_UN); fclose($fh); }
+}
+function read_db(): array { return with_db(fn(&$db) => $db); }
+
+/* ---------- auth ---------- */
+function start_session(): void {
+  if (session_status() === PHP_SESSION_ACTIVE) return;
+  $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+  session_name('nrnsess');
+  session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
+  session_start();
+}
+
+/** Who is logged in: ['kind' => 'op'|'member', 'id' => user id or org id] or null. */
+function who(): ?array { start_session(); return $_SESSION['who'] ?? null; }
+
+/** Finds an account by e-mail in $db: operator first, then an organisation's representative. */
+function find_account(array $db, string $email): ?array {
+  $e = lc($email); if ($e === '') return null;
+  foreach ($db['users'] as $i => $u) if (lc($u['email']) === $e) return ['kind' => 'op', 'i' => $i, 'id' => $u['id']];
+  foreach ($db['orgs'] as $i => $o) if (lc($o['rep']['email'] ?? '') === $e) return ['kind' => 'member', 'i' => $i, 'id' => $o['id']];
+  return null;
+}
+
+function org_index(array $db, string $id): ?int { foreach ($db['orgs'] as $i => $o) if ($o['id'] === $id) return $i; return null; }
+function inv_index(array $db, string $id): ?int { foreach ($db['invoices'] as $i => $v) if ($v['id'] === $id) return $i; return null; }
+
+/* ---------- responses ---------- */
+function out($data, int $code = 200): never {
+  http_response_code($code);
+  header('Content-Type: application/json; charset=utf-8');
+  header('Cache-Control: no-store');
+  echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  exit;
+}
+/** Error with a message in both languages: fail('bg', 'en'). */
+function fail(string $bg, string $en, int $code = 400): never { out(['ok' => false, 'error' => ['bg' => $bg, 'en' => $en]], $code); }
+
+function need_login(): array { $w = who(); if (!$w) fail('Моля, влезте отново.', 'Please sign in again.', 401); return $w; }
+function need_op(): array { $w = need_login(); if ($w['kind'] !== 'op') fail('Нямате достъп до тази функция.', 'You do not have access to this function.', 403); return $w; }
+
+/* ---------- uploads ---------- */
+function upload_error(array $f, int $max, string $what_bg, string $what_en): void {
+  if (($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) fail("Липсва $what_bg.", "Missing $what_en.");
+  if (in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $f['size'] > $max)
+    fail(sprintf('%s е по-голям от %d MB.', mb_strtoupper(mb_substr($what_bg, 0, 1)) . mb_substr($what_bg, 1), $max >> 20), sprintf('The %s is larger than %d MB.', $what_en, $max >> 20));
+  if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) fail("Качването на $what_bg не успя. Опитайте отново.", "Uploading the $what_en failed. Please try again.");
+}
+function is_pdf(string $tmp): bool { $h = @file_get_contents($tmp, false, null, 0, 5); return $h === '%PDF-'; }
+function ext_of(string $name): string { return lc(pathinfo($name, PATHINFO_EXTENSION)); }
+function safe_name(string $name): string {
+  $n = preg_replace('/[^\p{L}\p{N}._ -]+/u', '_', basename($name));
+  return mb_substr(trim($n, ' ._') ?: 'file', 0, 120);
+}
+
+/** Collects one <input name="x[]" multiple> into a list of file arrays. */
+function files_list(string $field): array {
+  $f = $_FILES[$field] ?? null; if (!$f) return [];
+  if (!is_array($f['name'])) return $f['error'] === UPLOAD_ERR_NO_FILE ? [] : [$f];
+  $list = [];
+  foreach ($f['name'] as $k => $n) {
+    if ($f['error'][$k] === UPLOAD_ERR_NO_FILE) continue;
+    $list[] = ['name' => $n, 'type' => $f['type'][$k], 'tmp_name' => $f['tmp_name'][$k], 'error' => $f['error'][$k], 'size' => $f['size'][$k]];
+  }
+  return $list;
+}
+
+function send_file(string $path, string $mime, string $name, bool $inline = true): never {
+  if (!is_file($path)) { http_response_code(404); exit('Not found'); }
+  header('Content-Type: ' . $mime);
+  header('Content-Length: ' . filesize($path));
+  header('Cache-Control: private, max-age=0, no-store');
+  header('X-Content-Type-Options: nosniff');
+  header(($inline ? 'Content-Disposition: inline' : 'Content-Disposition: attachment') . "; filename*=UTF-8''" . rawurlencode($name));
+  readfile($path);
+  exit;
+}

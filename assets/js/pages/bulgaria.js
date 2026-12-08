@@ -14,7 +14,7 @@ growth();
 uplinks();
 
 /* member login: not available yet */
-$('#memberBtn')?.addEventListener('click', e => RN.toast(`<b>⚠</b>${L('Временно недостъпен', 'Temporarily unavailable')}`, 2600, e.currentTarget));
+$('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'; });
 
 /* ---------- 1. backbone map ---------- */
 function backbone(D) {

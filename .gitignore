@@ -2,3 +2,5 @@
 export/
 deploy/
 __pycache__/
+member/storage/
+_local_storage/

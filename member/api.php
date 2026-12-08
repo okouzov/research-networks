@@ -1,0 +1,263 @@
+<?php
+/* NRN BG member area — JSON API.  GET ?a=…  |  POST ?a=… (header X-NRN: 1, form-data or JSON body). */
+require __DIR__ . '/lib.php';
+
+$a = $_GET['a'] ?? '';
+$post = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($post && ($_SERVER['HTTP_X_NRN'] ?? '') !== '1') fail('Невалидна заявка.', 'Invalid request.', 400);
+$in = $_POST;
+if ($post && str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) $in = json_decode(file_get_contents('php://input'), true) ?: [];
+/* a request larger than post_max_size arrives with empty $_POST/$_FILES */
+if ($post && empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 && !str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'json'))
+  fail('Файловете са твърде големи за едно изпращане.', 'The files are too large for one submission.', 413);
+
+function profile_of(array $db, array $w): array {
+  if ($w['kind'] === 'op') {
+    foreach ($db['users'] as $u) if ($u['id'] === $w['id']) return ['kind' => 'op', 'name' => $u['name'], 'email' => $u['email'], 'photo' => (bool)$u['photo'], 'org' => null];
+  } else {
+    $i = org_index($db, $w['id']);
+    if ($i !== null) { $o = $db['orgs'][$i]; return ['kind' => 'member', 'name' => $o['rep']['name'], 'email' => $o['rep']['email'], 'photo' => (bool)$o['rep']['photo'], 'org' => $o['name'], 'fee' => $o['fee']]; }
+  }
+  return [];
+}
+function inv_public(array $v): array { return ['id' => $v['id'], 'org' => $v['org'], 'year' => $v['year'], 'month' => $v['month'], 'amount' => $v['amount'], 'paid' => $v['paid'], 'name' => $v['name']]; }
+function invoices_for(array $db, string $org): array {
+  $l = array_values(array_map('inv_public', array_filter($db['invoices'], fn($v) => $v['org'] === $org)));
+  usort($l, fn($x, $y) => [$x['year'], $x['month']] <=> [$y['year'], $y['month']]);
+  return $l;
+}
+function totals(array $list): array {
+  $issued = 0; $paid = 0;
+  foreach ($list as $v) { $issued += $v['amount']; if ($v['paid']) $paid += $v['amount']; }
+  return ['issued' => round($issued, 2), 'paid' => round($paid, 2), 'due' => round($issued - $paid, 2)];
+}
+function del_file(string $rel): void { $p = storage_dir() . '/' . $rel; if ($rel && is_file($p)) @unlink($p); }
+
+try {
+switch ($a) {
+
+/* ---------- session ---------- */
+case 'login':
+  if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $email = trim($in['email'] ?? ''); $pass = (string)($in['pass'] ?? '');
+  $db = read_db(); $acc = find_account($db, $email);
+  $hash = $acc ? ($acc['kind'] === 'op' ? $db['users'][$acc['i']]['pass'] : $db['orgs'][$acc['i']]['rep']['pass']) : null;
+  if (!$acc || !$hash || !password_verify($pass, $hash)) { usleep(600000); fail('Грешен имейл или парола.', 'Wrong e-mail or password.', 401); }
+  start_session(); session_regenerate_id(true);
+  $_SESSION['who'] = ['kind' => $acc['kind'], 'id' => $acc['id']];
+  out(['ok' => true, 'me' => profile_of($db, $_SESSION['who'])]);
+
+case 'logout':
+  start_session(); $_SESSION = []; session_destroy(); out(['ok' => true]);
+
+case 'me':
+  $w = who(); if (!$w) out(['ok' => true, 'me' => null]);
+  $p = profile_of(read_db(), $w);
+  if (!$p) { start_session(); $_SESSION = []; out(['ok' => true, 'me' => null]); }
+  out(['ok' => true, 'me' => $p, 'years' => NRN_YEARS]);
+
+/* ---------- own profile ---------- */
+case 'profile':
+  $w = need_login(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $name = mb_substr(trim($in['name'] ?? ''), 0, 120);
+  $photo = $_FILES['photo'] ?? null; $photoRel = null;
+  if ($photo && $photo['error'] !== UPLOAD_ERR_NO_FILE) {
+    upload_error($photo, NRN_PHOTO_MAX, 'снимката', 'photo');
+    $ext = ext_of($photo['name']); $info = @getimagesize($photo['tmp_name']);
+    if (!$info || !in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) fail('Снимката трябва да е JPG, PNG, WebP или GIF.', 'The photo must be JPG, PNG, WebP or GIF.');
+    $photoRel = 'photos/' . $w['id'] . '-' . id() . '.' . $ext;
+    move_uploaded_file($photo['tmp_name'], storage_dir() . '/' . $photoRel);
+  }
+  $p = with_db(function (&$db) use ($w, $name, $photoRel) {
+    if ($w['kind'] === 'op') { foreach ($db['users'] as &$u) if ($u['id'] === $w['id']) { $u['name'] = $name; if ($photoRel) { del_file($u['photo'] ?? ''); $u['photo'] = $photoRel; } } unset($u); }
+    else { $i = org_index($db, $w['id']); $db['orgs'][$i]['rep']['name'] = $name; if ($photoRel) { del_file($db['orgs'][$i]['rep']['photo'] ?? ''); $db['orgs'][$i]['rep']['photo'] = $photoRel; } }
+    return profile_of($db, $w);
+  });
+  out(['ok' => true, 'me' => $p]);
+
+case 'password':
+  $w = need_login(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $cur = (string)($in['current'] ?? ''); $new = (string)($in['next'] ?? '');
+  if (mb_strlen($new) < 6) fail('Новата парола трябва да е поне 6 знака.', 'The new password must be at least 6 characters.');
+  with_db(function (&$db) use ($w, $cur, $new) {
+    if ($w['kind'] === 'op') { foreach ($db['users'] as &$u) if ($u['id'] === $w['id']) { if (!password_verify($cur, $u['pass'])) fail('Текущата парола е грешна.', 'The current password is wrong.'); $u['pass'] = password_hash($new, PASSWORD_DEFAULT); } unset($u); }
+    else { $i = org_index($db, $w['id']); if (!password_verify($cur, $db['orgs'][$i]['rep']['pass'] ?? '')) fail('Текущата парола е грешна.', 'The current password is wrong.'); $db['orgs'][$i]['rep']['pass'] = password_hash($new, PASSWORD_DEFAULT); }
+  });
+  out(['ok' => true]);
+
+/* ---------- invoices ---------- */
+case 'invoices':
+  $w = need_login(); $db = read_db();
+  $org = $w['kind'] === 'member' ? $w['id'] : ($_GET['org'] ?? '');
+  if ($org === '' || org_index($db, $org) === null) fail('Изберете сдружител.', 'Choose a member organisation.');
+  $list = invoices_for($db, $org);
+  out(['ok' => true, 'invoices' => $list, 'totals' => totals($list), 'years' => NRN_YEARS]);
+
+case 'invoice_add':
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $org = $in['org'] ?? ''; $year = (int)($in['year'] ?? 0); $month = (int)($in['month'] ?? 0);
+  $miss = [];
+  if ($org === '') $miss[] = ['сдружител', 'member organisation'];
+  if (!$year) $miss[] = ['година', 'year'];
+  if (!$month) $miss[] = ['месец', 'month'];
+  $f = $_FILES['file'] ?? null;
+  if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) $miss[] = ['файл с фактурата', 'invoice file'];
+  if ($miss) fail('Не сте избрали: ' . implode(', ', array_column($miss, 0)) . '.', 'Not selected: ' . implode(', ', array_column($miss, 1)) . '.');
+  if (!in_array($year, NRN_YEARS, true) || $month < 1 || $month > 12) fail('Невалидна година или месец.', 'Invalid year or month.');
+  upload_error($f, NRN_INVOICE_MAX, 'файлът', 'file');
+  if (ext_of($f['name']) !== 'pdf' || !is_pdf($f['tmp_name'])) fail('Файлът трябва да е PDF.', 'The file must be a PDF.');
+  $rel = 'invoices/' . id() . '.pdf';
+  $res = with_db(function (&$db) use ($org, $year, $month, $f, $rel) {
+    $i = org_index($db, $org); if ($i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
+    foreach ($db['invoices'] as $v) if ($v['org'] === $org && $v['year'] === $year && $v['month'] === $month)
+      fail('За този сдружител вече има фактура за избрания месец. Изтрийте я от „Баланс“, ако искате да я замените.', 'This member already has an invoice for the chosen month. Delete it in “Balance” to replace it.');
+    if (!move_uploaded_file($f['tmp_name'], storage_dir() . '/' . $rel)) fail('Файлът не можа да се запише.', 'The file could not be saved.', 500);
+    $v = ['id' => id(), 'org' => $org, 'year' => $year, 'month' => $month, 'amount' => (float)$db['orgs'][$i]['fee'], 'paid' => false, 'file' => $rel, 'name' => safe_name($f['name']), 'created' => now()];
+    $db['invoices'][] = $v;
+    return inv_public($v);
+  });
+  out(['ok' => true, 'invoice' => $res]);
+
+case 'invoice_delete':
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = $in['id'] ?? '';
+  with_db(function (&$db) use ($id) { $i = inv_index($db, $id); if ($i === null) fail('Фактурата не е намерена.', 'Invoice not found.'); del_file($db['invoices'][$i]['file']); array_splice($db['invoices'], $i, 1); });
+  out(['ok' => true]);
+
+case 'balance_update':
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $rows = $in['rows'] ?? [];
+  with_db(function (&$db) use ($rows) {
+    foreach ($rows as $r) { $i = inv_index($db, $r['id'] ?? ''); if ($i === null) continue;
+      $db['invoices'][$i]['paid'] = !empty($r['paid']);
+      if (isset($r['amount']) && is_numeric($r['amount']) && $r['amount'] >= 0) $db['invoices'][$i]['amount'] = round((float)$r['amount'], 2); }
+  });
+  out(['ok' => true]);
+
+/* ---------- member organisations (operators) ---------- */
+case 'orgs':
+  need_op(); $db = read_db();
+  $l = array_map(fn($o) => ['id' => $o['id'], 'name' => $o['name'], 'fee' => $o['fee'], 'rep_name' => $o['rep']['name'], 'rep_email' => $o['rep']['email'], 'has_pass' => (bool)$o['rep']['pass'],
+    'due' => totals(invoices_for($db, $o['id']))['due']], $db['orgs']);
+  usort($l, fn($x, $y) => strcoll($x['name'], $y['name']));
+  out(['ok' => true, 'orgs' => $l, 'operators' => NRN_OPERATORS]);
+
+case 'org_save':
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = $in['id'] ?? ''; $name = trim($in['name'] ?? ''); $fee = $in['fee'] ?? '';
+  $rn = trim($in['rep_name'] ?? ''); $re = trim($in['rep_email'] ?? ''); $pw = (string)($in['pass'] ?? '');
+  if ($name === '') fail('Липсва име на сдружителя.', 'The member organisation name is missing.');
+  if ($fee === '' || !is_numeric($fee) || $fee < 0) fail('Месечната вноска трябва да е число (0 или повече).', 'The monthly fee must be a number (0 or more).');
+  if ($re !== '' && !filter_var($re, FILTER_VALIDATE_EMAIL)) fail('Имейлът на представителя не е валиден.', 'The representative’s e-mail is not valid.');
+  if ($pw !== '' && mb_strlen($pw) < 6) fail('Паролата трябва да е поне 6 знака.', 'The password must be at least 6 characters.');
+  $row = with_db(function (&$db) use ($id, $name, $fee, $rn, $re, $pw) {
+    if ($re !== '') { $acc = find_account($db, $re); if ($acc && !($acc['kind'] === 'member' && $acc['id'] === $id)) fail('Този имейл вече се използва от друг потребител.', 'This e-mail is already used by another account.'); }
+    $i = $id !== '' ? org_index($db, $id) : null;
+    if ($id !== '' && $i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
+    if ($i === null) { $db['orgs'][] = ['id' => id(), 'name' => '', 'fee' => 0, 'rep' => ['name' => '', 'email' => '', 'pass' => null, 'photo' => null]]; $i = count($db['orgs']) - 1; }
+    $o = &$db['orgs'][$i];
+    $o['name'] = $name; $o['fee'] = round((float)$fee, 2); $o['rep']['name'] = $rn;
+    $newMail = lc($re) !== lc($o['rep']['email']);
+    $o['rep']['email'] = $re;
+    if ($pw !== '') $o['rep']['pass'] = password_hash($pw, PASSWORD_DEFAULT);
+    elseif ($re !== '' && (!$o['rep']['pass'] || $newMail)) $o['rep']['pass'] = password_hash(NRN_DEFAULT_PASS, PASSWORD_DEFAULT);
+    if ($re === '') $o['rep']['pass'] = null;
+    return ['id' => $o['id']];
+  });
+  out(['ok' => true, 'id' => $row['id']]);
+
+case 'org_delete':
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = $in['id'] ?? '';
+  with_db(function (&$db) use ($id) {
+    $i = org_index($db, $id); if ($i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
+    foreach ($db['invoices'] as $v) if ($v['org'] === $id) del_file($v['file']);
+    $db['invoices'] = array_values(array_filter($db['invoices'], fn($v) => $v['org'] !== $id));
+    del_file($db['orgs'][$i]['rep']['photo'] ?? '');
+    array_splice($db['orgs'], $i, 1);
+  });
+  out(['ok' => true]);
+
+/* ---------- NRN TechCare ---------- */
+case 'ticket':
+  $w = need_login(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $type = $in['type'] ?? ''; $text = trim($in['text'] ?? '');
+  if (!in_array($type, NRN_TICKET_TYPES, true)) fail('Изберете тип на проблема.', 'Choose the problem type.');
+  if ($text === '') fail('Опишете проблема.', 'Describe the problem.');
+  if (mb_strlen($text) > 2048) fail('Описанието е над 2048 знака.', 'The description is over 2048 characters.');
+  $files = files_list('files');
+  if (count($files) > NRN_TICKET_MAX_FILES) fail('Можете да прикачите най-много 10 файла.', 'You can attach at most 10 files.');
+  foreach ($files as $f) {
+    upload_error($f, NRN_TICKET_FILE_MAX, 'файл „' . safe_name($f['name']) . '“', 'file “' . safe_name($f['name']) . '”');
+    if (!in_array(ext_of($f['name']), NRN_TICKET_EXT, true)) fail('Неразрешен формат: „' . safe_name($f['name']) . '“. Разрешени: JPG, JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, PDF.', 'Format not allowed: “' . safe_name($f['name']) . '”. Allowed: JPG, JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, PDF.');
+  }
+  $tid = id(); $dir = 'tickets/' . $tid; @mkdir(storage_dir() . '/' . $dir, 0750, true);
+  $saved = [];
+  foreach ($files as $k => $f) { $rel = $dir . '/' . $k . '.' . ext_of($f['name']); move_uploaded_file($f['tmp_name'], storage_dir() . '/' . $rel); $saved[] = ['file' => $rel, 'name' => safe_name($f['name']), 'size' => $f['size']]; }
+  $t = with_db(function (&$db) use ($w, $tid, $type, $text, $saved) {
+    $p = profile_of($db, $w);
+    $t = ['id' => $tid, 'kind' => $w['kind'], 'by' => $w['id'], 'org' => $p['org'] ?? '', 'name' => $p['name'], 'email' => $p['email'], 'type' => $type, 'text' => $text, 'files' => $saved, 'created' => now(), 'done' => false];
+    $db['tickets'][] = $t; return $t;
+  });
+  /* notification e-mail (the ticket is stored even if mail() is not available) */
+  $types = ['connectivity' => 'Проблем със свързаност', 'ddos' => 'DDoS атака', 'unreachable' => 'Недостъпен адрес', 'other' => 'Друго'];
+  $host = preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
+  $link = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . dirname(dirname($_SERVER['SCRIPT_NAME'])) . '/member.html#tickets';
+  $body = "Нова заявка в NRN TechCare\n\nОт: {$t['name']} <{$t['email']}>\nОрганизация: " . ($t['org'] ?: '—') . "\nТип: {$types[$type]}\nВреме: " . date('d.m.Y H:i') . "\n\n$text\n\nПрикачени файлове: " . count($saved) . "\nПреглед: " . str_replace('//member', '/member', $link) . "\n";
+  $hdr = "From: NRN TechCare <noreply@$host>\r\nReply-To: {$t['email']}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
+  $mailed = function_exists('mail') ? @mail(NRN_TICKET_TO, '=?UTF-8?B?' . base64_encode('NRN TechCare: ' . $types[$type] . ($t['org'] ? ' — ' . $t['org'] : '')) . '?=', $body, $hdr) : false;
+  out(['ok' => true, 'id' => $tid, 'mailed' => (bool)$mailed]);
+
+case 'tickets':
+  need_op(); $db = read_db();
+  $l = array_reverse($db['tickets']);
+  out(['ok' => true, 'tickets' => array_map(fn($t) => array_merge($t, ['files' => array_map(fn($f) => ['name' => $f['name'], 'size' => $f['size']], $t['files'])]), $l)]);
+
+case 'ticket_update':
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = $in['id'] ?? ''; $del = !empty($in['delete']);
+  with_db(function (&$db) use ($id, $del, $in) {
+    foreach ($db['tickets'] as $i => &$t) if ($t['id'] === $id) {
+      if ($del) { foreach ($t['files'] as $f) del_file($f['file']); @rmdir(storage_dir() . '/tickets/' . $id); array_splice($db['tickets'], $i, 1); return; }
+      $t['done'] = !empty($in['done']); return;
+    }
+    fail('Заявката не е намерена.', 'Request not found.');
+  });
+  out(['ok' => true]);
+
+/* ---------- files (always behind login) ---------- */
+case 'file':
+  $w = need_login(); $db = read_db(); $kind = $_GET['kind'] ?? '';
+  if ($kind === 'invoice') {
+    $i = inv_index($db, $_GET['id'] ?? ''); if ($i === null) { http_response_code(404); exit; }
+    $v = $db['invoices'][$i];
+    if ($w['kind'] === 'member' && $v['org'] !== $w['id']) { http_response_code(403); exit; }
+    send_file(storage_dir() . '/' . $v['file'], 'application/pdf', $v['name']);
+  }
+  if ($kind === 'photo') {
+    $rel = null;
+    if ($w['kind'] === 'op') { foreach ($db['users'] as $u) if ($u['id'] === $w['id']) $rel = $u['photo']; }
+    else { $i = org_index($db, $w['id']); $rel = $db['orgs'][$i]['rep']['photo'] ?? null; }
+    if (!$rel) { http_response_code(404); exit; }
+    $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif'][ext_of($rel)] ?? 'application/octet-stream';
+    send_file(storage_dir() . '/' . $rel, $mime, basename($rel));
+  }
+  if ($kind === 'ticket') {
+    need_op();
+    foreach ($db['tickets'] as $t) if ($t['id'] === ($_GET['id'] ?? '')) {
+      $f = $t['files'][(int)($_GET['n'] ?? -1)] ?? null; if (!$f) break;
+      $ext = ext_of($f['file']);
+      $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'bmp' => 'image/bmp'][$ext] ?? 'application/octet-stream';
+      send_file(storage_dir() . '/' . $f['file'], $mime, $f['name'], $mime !== 'application/octet-stream');
+    }
+    http_response_code(404); exit;
+  }
+  http_response_code(400); exit;
+
+default:
+  fail('Непознато действие.', 'Unknown action.', 404);
+}
+} catch (Throwable $e) {
+  error_log('NRN member API: ' . $e->getMessage());
+  fail('Възникна грешка на сървъра. Опитайте отново.', 'A server error occurred. Please try again.', 500);
+}

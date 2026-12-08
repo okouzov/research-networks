@@ -1239,3 +1239,15 @@ button.busy{opacity:.6;cursor:progress}
 #orgTable{min-width:1080px}#orgTable td:first-child input{min-width:330px}#orgTable td:nth-child(2) input{min-width:170px}#orgTable td:nth-child(3) input{min-width:190px}#orgTable td:nth-child(5) input{max-width:120px}
 .mbApp .mbErr,.mbLogin .mbErr{color:var(--rd)!important}.mbApp .mbOk{color:var(--gr)!important}#ticketForm>.note{margin:0 0 16px}
 #orgTable td:nth-child(2) input{min-width:0;max-width:110px}#orgTable td:nth-child(3) input{min-width:170px}#orgTable td:nth-child(4) input{min-width:190px}.mbTable input.bad{border-color:var(--rd)}.mbWarn{color:var(--am)}
+/* member area v2: menu as tabs on top, content across the full width */
+.mbMain .wrap{max-width:min(1560px,calc(100% - 48px))}
+.mbApp{grid-template-columns:1fr;gap:22px}
+.mbSide{position:static;display:grid;grid-template-columns:1fr auto;grid-template-areas:"who out" "nav nav";gap:14px 16px;align-items:center}
+.mbWho{grid-area:who}
+#logoutBtn{grid-area:out;width:auto;padding-left:22px;padding-right:22px}
+.mbNav{grid-area:nav;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;padding:6px}
+.mbNav a{padding:8px 14px;white-space:nowrap}
+.mbNavOp{margin:0 4px 0 14px;padding-left:14px;border-left:1px solid var(--line2)}
+#orgTable{min-width:1180px}
+@media (max-width:700px){.mbSide{grid-template-columns:1fr;grid-template-areas:"who" "out" "nav"}#logoutBtn{width:100%}.mbNavOp{flex-basis:100%;border-left:0;padding-left:0;margin:6px 12px 2px}}
+#orgTable th:first-child{width:36%}#orgTable td:first-child input{min-width:0;width:100%}

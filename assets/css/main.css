@@ -1252,3 +1252,4 @@ button.busy{opacity:.6;cursor:progress}
 @media (max-width:700px){.mbSide{grid-template-columns:1fr;grid-template-areas:"who" "out" "nav"}#logoutBtn{width:100%}.mbNavOp{flex-basis:100%;border-left:0;padding-left:0;margin:6px 12px 2px}}
 #orgTable th:first-child{width:36%}#orgTable td:first-child input{min-width:0;width:100%}
 #orgTable td:nth-child(2) input{max-width:64px;padding-left:6px;padding-right:6px}#orgTable th:first-child{width:46%}
+.mbApp form .mbErr,.mbApp form .mbOk{margin:-6px 0 18px}

@@ -1277,21 +1277,37 @@ button.busy{opacity:.6;cursor:progress}
 .mbLegend .lg{width:14px;height:14px;border-radius:4px;display:inline-block}
 .mbLegend .lg.paid{background:rgba(46,160,90,.35);border:1px solid #2ea05a}
 .mbLegend .lg.due{background:rgba(220,70,70,.3);border:1px solid #d84646;margin-left:10px}
-.mbSumTable{min-width:1240px;font-size:13.5px}
-.mbSumTable th[scope=row]{text-align:left;font-weight:500;min-width:240px;max-width:320px}
+/* summary balance: a real grid — one column per month, totals block on the right */
+.mbSumTable{table-layout:fixed;border-collapse:collapse;min-width:1320px;width:100%;font-size:13.5px}
+.mbSumTable col.cN{width:320px}.mbSumTable col.cT{width:128px}
+.mbSumTable th,.mbSumTable td{vertical-align:middle;border:1px solid var(--line);padding:0}
+.mbSumTable thead th{padding:10px 6px;text-align:center;background:rgba(255,255,255,.03)}
+.mbSumTable thead th:first-child{text-align:left;padding-left:14px}
+.mbSumTable thead th.num{text-align:right;padding-right:14px}
+.mbSumTable tbody th[scope=row],.mbSumTable tfoot th[scope=row]{font-family:var(--fb);text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;white-space:normal;line-height:1.3;color:var(--tx);text-align:left;padding:9px 14px;position:sticky;left:0;z-index:1;background:var(--solid)}
 .mbSumTable th[scope=row] a{color:var(--tx);text-decoration:none}
 .mbSumTable th[scope=row] a:hover{color:var(--cy);text-decoration:underline}
-.mbSumTable .mbC{text-align:center;padding:4px 3px;min-width:58px}
-.mbSumTable td.mbC a{display:block;padding:6px 4px;border-radius:7px;font-variant-numeric:tabular-nums;text-decoration:none;font-weight:600}
-.mbSumTable td.mbC.paid a{background:rgba(46,160,90,.2);color:#3fbf74;border:1px solid rgba(46,160,90,.45)}
-.mbSumTable td.mbC.due a{background:rgba(220,70,70,.18);color:#ff7a7a;border:1px solid rgba(220,70,70,.45)}
-.mbSumTable td.mbC a:hover{filter:brightness(1.25)}
-.mbSumTable .mbTP{color:#3fbf74;font-weight:600;white-space:nowrap}
-.mbSumTable .mbTD{white-space:nowrap;font-weight:600}
-.mbSumTable .mbTD.due{color:#ff7a7a}
-.mbSumTable tfoot th,.mbSumTable tfoot td{border-top:2px solid var(--line2);font-weight:700;padding-top:12px}
-html[data-theme=light] .mbSumTable td.mbC.paid a,html[data-theme=light] .mbSumTable .mbTP{color:#1d7a43}
+.mbSumTable tbody tr:nth-child(even) td.mbC:not(.paid):not(.due){background:rgba(255,255,255,.018)}
+.mbSumTable tbody tr:hover td.mbC:not(.paid):not(.due),.mbSumTable tbody tr:hover th[scope=row]{background:rgba(80,200,255,.06)}
+.mbSumTable td.mbC{text-align:center;height:44px}
+.mbSumTable td.mbC a{display:flex;align-items:center;justify-content:center;height:100%;min-height:44px;font-variant-numeric:tabular-nums;text-decoration:none;font-weight:600}
+.mbSumTable td.mbC.paid{background:rgba(46,160,90,.22)}
+.mbSumTable td.mbC.paid a{color:#4fd389}
+.mbSumTable td.mbC.due{background:rgba(220,70,70,.24)}
+.mbSumTable td.mbC.due a{color:#ff8a8a}
+.mbSumTable td.mbC a:hover{background:rgba(255,255,255,.08)}
+.mbSumTable td.mbC[colspan]{background-image:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),rgba(255,255,255,.14) calc(100%/var(--n) - 1px) calc(100%/var(--n)))}
+.mbSumTable .mbT{text-align:right;padding:9px 14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.025)}
+.mbSumTable .mbT.first{border-left:2px solid var(--line2)}
+.mbSumTable .mbTP{color:#4fd389}
+.mbSumTable .mbTD.due{color:#ff8a8a}
+.mbSumTable tfoot th,.mbSumTable tfoot td{border-top:2px solid var(--line2);font-weight:700}
+.mbSumTable tfoot td.mbT{font-size:14.5px}
+html[data-theme=light] .mbSumTable tbody th[scope=row],html[data-theme=light] .mbSumTable tfoot th[scope=row]{background:#fff}
+html[data-theme=light] .mbSumTable td.mbC.paid{background:#d7f3e2}
+html[data-theme=light] .mbSumTable td.mbC.due{background:#fbdcdc}
+html[data-theme=light] .mbSumTable td.mbC.paid a,html[data-theme=light] .mbSumTable .mbTP{color:#16703c}
 html[data-theme=light] .mbSumTable td.mbC.due a,html[data-theme=light] .mbSumTable .mbTD.due{color:#b42323}
-.mbSumTable tbody th[scope=row],.mbSumTable tfoot th[scope=row]{font-family:var(--fb);text-transform:none;letter-spacing:0;font-size:14px;white-space:normal;line-height:1.3;color:var(--tx);width:24%}
-.mbSumTable tfoot th[scope=row]{font-weight:700}
-.mbSumTable th,.mbSumTable td{vertical-align:middle}
+html[data-theme=light] .mbSumTable td.mbC[colspan]{background-image:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),rgba(0,0,0,.12) calc(100%/var(--n) - 1px) calc(100%/var(--n)))}
+.mbSumTable .mbT.zero{color:var(--dim);font-weight:500}
+html[data-theme=light] .mbSumTable .mbT.zero,.mbSumTable .mbTP.zero{color:var(--dim)}

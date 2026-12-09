@@ -360,14 +360,14 @@ function drawAll() {
       if (v.month !== m) continue;                     /* covered by a quarter / half-year cell to the left */
       const n = Math.min(nOf(v), 13 - m);
       if (v.paid) paid += +v.amount; else due += +v.amount;
-      cells += `<td class="mbC ${v.paid ? 'paid' : 'due'}"${n > 1 ? ` colspan="${n}"` : ''}><a href="${fileUrl('invoice', { id: v.id })}" target="_blank" rel="noopener" title="${esc(perLabel(v, en))} · ${v.paid ? (en ? 'paid' : 'платена') : (en ? 'unpaid' : 'неплатена')}">${num(v.amount)}</a></td>`;
+      cells += `<td class="mbC ${v.paid ? 'paid' : 'due'}"${n > 1 ? ` colspan="${n}" style="--n:${n}"` : ''}><a href="${fileUrl('invoice', { id: v.id })}" target="_blank" rel="noopener" title="${esc(perLabel(v, en))} · ${v.paid ? (en ? 'paid' : 'платена') : (en ? 'unpaid' : 'неплатена')}">${num(v.amount)}</a></td>`;
     }
     tPaid += paid; tDue += due;
-    return `<tr><th scope="row"><a href="#balance" data-org="${o.id}">${esc(o.name)}</a></th>${cells}<td class="num mbTP">${money(paid)}</td><td class="num mbTD${due > 0 ? ' due' : ''}">${money(due)}</td></tr>`;
+    return `<tr><th scope="row"><a href="#balance" data-org="${o.id}">${esc(o.name)}</a></th>${cells}<td class="mbT first mbTP${paid ? '' : ' zero'}">${money(paid)}</td><td class="mbT mbTD${due > 0 ? ' due' : ' zero'}">${money(due)}</td></tr>`;
   }).join('');
-  $('#balAllTable').innerHTML = `<thead><tr><th>${L('Сдружител', 'Member organisation')}</th>${MONTHS.map(m => `<th class="mbC" title="${en ? m[1] : m[0]}">${(en ? m[1] : m[0]).slice(0, 3)}</th>`).join('')}<th class="num">${L('Платени', 'Paid')}</th><th class="num">${L('Дължими', 'Outstanding')}</th></tr></thead>
+  $('#balAllTable').innerHTML = `<colgroup><col class="cN">${'<col>'.repeat(12)}<col class="cT"><col class="cT"></colgroup><thead><tr><th>${L('Сдружител', 'Member organisation')}</th>${MONTHS.map(m => `<th class="mbC" title="${en ? m[1] : m[0]}">${(en ? m[1] : m[0]).slice(0, 3)}</th>`).join('')}<th class="num mbT first">${L('Платени', 'Paid')}</th><th class="num mbT">${L('Дължими', 'Outstanding')}</th></tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><th scope="row">${L(`Общо за ${allYear}`, `Total for ${allYear}`)}</th><td colspan="12"></td><td class="num mbTP">${money(tPaid)}</td><td class="num mbTD${tDue > 0 ? ' due' : ''}">${money(tDue)}</td></tr></tfoot>`;
+    <tfoot><tr><th scope="row">${L(`Общо за ${allYear}`, `Total for ${allYear}`)}</th><td colspan="12"></td><td class="mbT first mbTP">${money(tPaid)}</td><td class="mbT mbTD${tDue > 0 ? ' due' : ''}">${money(tDue)}</td></tr></tfoot>`;
 }
 $('#balAllTable').addEventListener('click', e => { const a = e.target.closest('[data-org]'); if (!a) return; e.preventDefault(); $('#balOrg').innerHTML = orgOpts(a.dataset.org, ''); $('#balOrg').value = a.dataset.org; setBalMode('one'); });
 

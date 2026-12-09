@@ -145,7 +145,7 @@ async function loadInvoices() {
   try { const d = await api('invoices'); INV = d.invoices; YEARS = d.years; sums($('#invSums'), d.totals); }
   catch (x) { $('#invGrid').innerHTML = `<p class="mbErr">${L(x.bg, x.en)}</p>`; return; }
   if (!invYear) { const withInv = YEARS.filter(y => INV.some(v => v.year === y)); invYear = withInv.length ? withInv[withInv.length - 1] : YEARS[0]; }
-  const COL = ['var(--cy)', 'var(--g2)', 'var(--pk)', 'var(--gr)'];
+  const COL = ['var(--am)', 'var(--g2)', 'var(--pk)', 'var(--gr)', 'var(--cy)']; // 2026 orange, 2027 violet, 2028 pink, 2029 green, 2030 cyan
   $('#invYears').innerHTML = YEARS.map((y, i) => `<button class="chip${y === invYear ? ' on' : ''}" data-y="${y}" style="--c:${COL[i % COL.length]}"><span class="sk">${y}</span></button>`).join('');
   renderInvGrid();
 }

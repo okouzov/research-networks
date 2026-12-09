@@ -1311,3 +1311,10 @@ html[data-theme=light] .mbSumTable td.mbC.due a,html[data-theme=light] .mbSumTab
 html[data-theme=light] .mbSumTable td.mbC[colspan]{background-image:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),rgba(0,0,0,.12) calc(100%/var(--n) - 1px) calc(100%/var(--n)))}
 .mbSumTable .mbT.zero{color:var(--dim);font-weight:500}
 html[data-theme=light] .mbSumTable .mbT.zero,.mbSumTable .mbTP.zero{color:var(--dim)}
+/* narrower month and total columns (about 25% less), the names get the rest of the width */
+.mbSumTable{min-width:1160px}
+.mbSumTable col.cN{width:auto}.mbSumTable col.cM{width:58px}.mbSumTable col.cT{width:100px}
+.mbSumTable thead th{padding:10px 2px}
+.mbSumTable .mbT{padding:9px 10px}
+.mbSumTable tbody th[scope=row],.mbSumTable tfoot th[scope=row]{min-width:280px}
+.mbSumTable .mbT{padding:9px 7px}.mbSumTable tfoot td.mbT{font-size:13.5px}

@@ -6,6 +6,19 @@ const API = 'member/api.php';
 const MONTHS = [['Януари', 'January'], ['Февруари', 'February'], ['Март', 'March'], ['Април', 'April'], ['Май', 'May'], ['Юни', 'June'],
   ['Юли', 'July'], ['Август', 'August'], ['Септември', 'September'], ['Октомври', 'October'], ['Ноември', 'November'], ['Декември', 'December']];
 const TYPES = { connectivity: ['Проблем със свързаност', 'Connectivity problem'], ddos: ['DDoS атака', 'DDoS attack'], unreachable: ['Недостъпен адрес', 'Unreachable address'], other: ['Друго', 'Other'] };
+/* billing periods: 1 month, a calendar quarter, a calendar half-year */
+const PERIODS = { 1: ['Месечно', 'Monthly'], 3: ['Тримесечно', 'Quarterly'], 6: ['Шестмесечно', 'Half-yearly'] };
+const ROMAN = ['I', 'II', 'III', 'IV'];
+const nOf = v => +v.months || 1;
+const mName = (m, en) => MONTHS[m - 1][en ? 1 : 0];
+/* "Януари 2027" or "Януари – Март 2027" */
+const perLabel = (v, en) => nOf(v) === 1 ? `${mName(v.month, en)} ${v.year}` : `${mName(v.month, en)} – ${mName(v.month + nOf(v) - 1, en)} ${v.year}`;
+const perL = v => L(perLabel(v, false), perLabel(v, true));
+/* choices for the upload form: "I тримесечие (януари – март)" */
+function periodChoices(n) {
+  return Array.from({ length: 12 / n }, (_, k) => { const m = k * n + 1, span = [mName(m, false).toLowerCase() + ' – ' + mName(m + n - 1, false).toLowerCase(), mName(m, true) + ' – ' + mName(m + n - 1, true)];
+    return { m, t: n === 1 ? [mName(m, false), mName(m, true)] : n === 3 ? [`${ROMAN[k]} тримесечие (${span[0]})`, `Q${k + 1} (${span[1]})`] : [`${ROMAN[k]} шестмесечие (${span[0]})`, `H${k + 1} (${span[1]})`] }; });
+}
 const TK_EXT = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'svg', 'pdf'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => (Math.round(n * 100) / 100).toLocaleString(RN.lang === 'en' ? 'en-GB' : 'bg-BG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -138,9 +151,16 @@ async function loadInvoices() {
 }
 $('#invYears').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (!b) return; invYear = +b.dataset.y; $$('#invYears .chip').forEach(c => c.classList.toggle('on', c === b)); renderInvGrid(); });
 function renderInvGrid() {
-  $('#invGrid').innerHTML = MONTHS.map((m, i) => {
-    const v = INV.find(x => x.year === invYear && x.month === i + 1);
-    const cap = `<div class="mbInvCap">${L(m[0], m[1])} ${invYear}${v ? `<span>${money(v.amount)}</span>` : ''}</div>`;
+  /* one tile per invoice; free slots follow the member's billing period (month, quarter or half-year) */
+  const cells = [], n = +(ME && ME.period) || 1, at = m => INV.find(x => x.year === invYear && m >= x.month && m < x.month + nOf(x));
+  for (let m = 1; m <= 12; m++) {
+    const v = at(m);
+    if (v) { if (v.month === m) cells.push({ m, v }); continue; }
+    if (n > 1 && (m - 1) % n === 0 && ![...Array(n).keys()].some(k => at(m + k))) { cells.push({ m, free: { month: m, months: n, year: invYear } }); m += n - 1; continue; }
+    cells.push({ m, free: { month: m, months: 1, year: invYear } });
+  }
+  $('#invGrid').innerHTML = cells.map(({ v, free }) => {
+    const cap = `<div class="mbInvCap">${perL(v || free)}${v ? `<span>${money(v.amount)}</span>` : ''}</div>`;
     return v ? `<a class="mbInv has${v.paid ? ' paid' : ''}" href="${fileUrl('invoice', { id: v.id })}" target="_blank" rel="noopener" title="${esc(v.name)}"><div class="mbThumb"><canvas data-u="${fileUrl('invoice', { id: v.id })}"></canvas>${v.paid ? `<em>${L('Платена', 'Paid')}</em>` : ''}</div>${cap}</a>`
       : `<div class="mbInv"><div class="mbThumb empty"></div>${cap}</div>`;
   }).join('');
@@ -187,14 +207,24 @@ const orgOpts = (sel, first) => `<option value="">${first}</option>` + ORGS.map(
 function fillUpload() {
   const f = $('#uploadForm'), keep = f.org.value;
   f.org.innerHTML = orgOpts(keep, RN.lang === 'en' ? '— choose a member —' : '— изберете сдружител —');
-  const y = f.year.value, m = f.month.value;
+  const y = f.year.value;
   f.year.innerHTML = `<option value="">—</option>` + YEARS.map(v => `<option${String(v) === y ? ' selected' : ''}>${v}</option>`).join('');
-  f.month.innerHTML = `<option value="">—</option>` + MONTHS.map((n, i) => `<option value="${i + 1}"${String(i + 1) === m ? ' selected' : ''}>${RN.lang === 'en' ? n[1] : n[0]}</option>`).join('');
   upFee();
 }
+const upPeriod = () => { const o = ORGS.find(x => x.id === $('#uploadForm').org.value); return o ? (+o.period || 1) : 1; };
+function fillMonths() {
+  const f = $('#uploadForm'), n = upPeriod(), m = f.month.value, en = RN.lang === 'en';
+  f.months.value = n;
+  $('#upMonthLbl').innerHTML = n === 1 ? L('Месец', 'Month') : n === 3 ? L('Тримесечие', 'Quarter') : L('Шестмесечие', 'Half-year');
+  f.month.innerHTML = `<option value="">—</option>` + periodChoices(n).map(c => `<option value="${c.m}"${String(c.m) === m ? ' selected' : ''}>${en ? c.t[1] : c.t[0]}</option>`).join('');
+}
 function upFee() {
-  const o = ORGS.find(x => x.id === $('#uploadForm').org.value);
-  $('#upFee').innerHTML = o && !(o.fee > 0) ? `<span class="mbWarn">${L('За този сдружител не е зададена месечна вноска — задайте я в „Данни за сдружителите“.', 'No monthly fee is set for this member — set it in “Member data”.')}</span>` : o ? L(`Месечна вноска: <b>${money(o.fee)}</b> — тя ще бъде сумата по фактурата (може да се поправи в „Баланс“).`, `Monthly fee: <b>${money(o.fee)}</b> — it becomes the invoice amount (can be corrected in “Balance”).`) : '';
+  fillMonths();
+  const o = ORGS.find(x => x.id === $('#uploadForm').org.value), n = upPeriod();
+  const per = o ? L(`Фактуриране: <b>${PERIODS[n][0].toLowerCase()}</b>. `, `Billing: <b>${PERIODS[n][1].toLowerCase()}</b>. `) : '';
+  $('#upFee').innerHTML = o && !(o.fee > 0) ? `<span class="mbWarn">${L('За този сдружител не е зададена месечна вноска — задайте я в „Данни за сдружителите“.', 'No monthly fee is set for this member — set it in “Member data”.')}</span>`
+    : !o ? '' : n === 1 ? per + L(`Месечна вноска: <b>${money(o.fee)}</b> — тя ще бъде сумата по фактурата (може да се поправи в „Баланс“).`, `Monthly fee: <b>${money(o.fee)}</b> — it becomes the invoice amount (can be corrected in “Balance”).`)
+    : per + L(`Сума по фактурата: ${money(o.fee)} × ${n} месеца = <b>${money(o.fee * n)}</b> (може да се поправи в „Баланс“).`, `Invoice amount: ${money(o.fee)} × ${n} months = <b>${money(o.fee * n)}</b> (can be corrected in “Balance”).`);
 }
 $('#uploadForm').org.addEventListener('change', upFee);
 $('#uploadForm').addEventListener('submit', async e => {
@@ -202,15 +232,15 @@ $('#uploadForm').addEventListener('submit', async e => {
   const miss = [];
   if (!f.org.value) miss.push(['сдружител', 'member organisation']);
   if (!f.year.value) miss.push(['година', 'year']);
-  if (!f.month.value) miss.push(['месец', 'month']);
+  if (!f.month.value) miss.push(upPeriod() === 1 ? ['месец', 'month'] : upPeriod() === 3 ? ['тримесечие', 'quarter'] : ['шестмесечие', 'half-year']);
   if (!file) miss.push(['файл с фактурата', 'invoice file']);
   if (miss.length) return msg(f, { bg: 'Не сте избрали: ' + miss.map(m => m[0]).join(', ') + '.', en: 'Not selected: ' + miss.map(m => m[1]).join(', ') + '.' });
   if (!/\.pdf$/i.test(file.name)) return msg(f, { bg: 'Файлът трябва да е PDF.', en: 'The file must be a PDF.' });
   if (file.size > 20 * 1048576) return msg(f, { bg: 'Файлът е по-голям от 20 MB.', en: 'The file is larger than 20 MB.' });
   const fd = new FormData(f);
   busy(btn, true);
-  try { await api('invoice_add', { body: fd }); const o = ORGS.find(x => x.id === f.org.value);
-    msg(f, null, [`Фактурата за ${MONTHS[f.month.value - 1][0].toLowerCase()} ${f.year.value} е запазена за ${o ? o.name : ''}.`, `The invoice for ${MONTHS[f.month.value - 1][1]} ${f.year.value} is saved for ${o ? o.name : ''}.`]);
+  try { await api('invoice_add', { body: fd }); const o = ORGS.find(x => x.id === f.org.value), v = { month: +f.month.value, months: +f.months.value, year: f.year.value };
+    msg(f, null, [`Фактурата за ${perLabel(v, false).toLowerCase()} е запазена за ${esc(o ? o.name : '')}.`, `The invoice for ${perLabel(v, true)} is saved for ${esc(o ? o.name : '')}.`]);
     f.file.value = ''; loadOrgs(); }
   catch (x) { msg(f, x); }
   busy(btn, false);
@@ -223,10 +253,11 @@ function renderOrgs() {
 }
 function drawOrgs() {
   const t = $('#orgTable');
-  t.innerHTML = `<thead><tr><th>${L('Сдружител', 'Member organisation')}</th><th>${L('Вноска, €', 'Fee, €')}</th><th>${L('Представител', 'Representative')}</th><th>${L('Имейл', 'E-mail')}</th><th>${L('Нова парола', 'New password')}</th><th>${L('Дължими', 'Outstanding')}</th><th></th></tr></thead><tbody>` +
+  t.innerHTML = `<thead><tr><th>${L('Сдружител', 'Member organisation')}</th><th>${L('Вноска, €', 'Fee, €')}</th><th>${L('Фактуриране', 'Billing')}</th><th>${L('Представител', 'Representative')}</th><th>${L('Имейл', 'E-mail')}</th><th>${L('Нова парола', 'New password')}</th><th>${L('Дължими', 'Outstanding')}</th><th></th></tr></thead><tbody>` +
     ORG_ROWS.map((o, i) => `<tr data-i="${i}" class="${o.dirty ? 'dirty' : ''}">
       <td><input data-k="name" value="${esc(o.name)}" placeholder="${RN.lang === 'en' ? 'Name' : 'Име'}"></td>
       <td><input data-k="fee" type="number" min="0" step="500" value="${o.fee}" class="num${feeOk(o.fee) ? '' : ' bad'}"></td>
+      <td><select data-k="period">${Object.entries(PERIODS).map(([k, t]) => `<option value="${k}"${+k === (+o.period || 1) ? ' selected' : ''}>${RN.lang === 'en' ? t[1] : t[0]}</option>`).join('')}</select></td>
       <td><input data-k="rep_name" value="${esc(o.rep_name)}"></td>
       <td><input data-k="rep_email" type="email" value="${esc(o.rep_email)}"></td>
       <td><input data-k="pass" type="text" value="${esc(o.pass)}" placeholder="${o.has_pass ? '••••••' : ''}" autocomplete="off"></td>
@@ -234,9 +265,9 @@ function drawOrgs() {
       <td><button class="mbX" type="button" data-del="${i}" title="${RN.lang === 'en' ? 'Delete' : 'Изтрий'}">✕</button></td></tr>`).join('') + '</tbody>';
 }
 const feeOk = v => /^\d+$/.test(String(v).trim()) && +v % 500 === 0;
-$('#orgTable').addEventListener('input', e => { const inp = e.target.closest('input'); if (!inp) return; const tr = inp.closest('tr'), r = ORG_ROWS[+tr.dataset.i]; r[inp.dataset.k] = inp.value; r.dirty = true; tr.classList.add('dirty');
+$('#orgTable').addEventListener('input', e => { const inp = e.target.closest('input,select'); if (!inp) return; const tr = inp.closest('tr'), r = ORG_ROWS[+tr.dataset.i]; r[inp.dataset.k] = inp.value; r.dirty = true; tr.classList.add('dirty');
   if (inp.dataset.k === 'fee') inp.classList.toggle('bad', !feeOk(inp.value)); });
-$('#orgAdd').addEventListener('click', () => { ORG_ROWS.unshift({ id: '', name: '', fee: 0, rep_name: '', rep_email: '', pass: '', has_pass: false, due: 0, dirty: true }); drawOrgs(); $('#orgTable tbody input').focus(); });
+$('#orgAdd').addEventListener('click', () => { ORG_ROWS.unshift({ id: '', name: '', fee: 0, period: 1, rep_name: '', rep_email: '', pass: '', has_pass: false, due: 0, dirty: true }); drawOrgs(); $('#orgTable tbody input').focus(); });
 $('#orgTable').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return; const r = ORG_ROWS[+b.dataset.del];
   if (!r.id) { ORG_ROWS.splice(+b.dataset.del, 1); drawOrgs(); return; }
@@ -252,7 +283,7 @@ $('#orgSave').addEventListener('click', async e => {
   if (badFee) return flash($('#orgErr'), { bg: `Месечната вноска на „${badFee.name || '(без име)'}“ трябва да е цяло число в евро, кратно на 500 (например 500, 1000, 1500).`, en: `The monthly fee of “${badFee.name || '(no name)'}” must be a whole number of euros, a multiple of 500 (e.g. 500, 1000, 1500).` });
   busy(btn, true); let n = 0;
   for (const r of rows) {
-    try { await api('org_save', { json: { id: r.id, name: r.name, fee: r.fee, rep_name: r.rep_name, rep_email: r.rep_email, pass: r.pass } }); n++; }
+    try { await api('org_save', { json: { id: r.id, name: r.name, fee: r.fee, period: +r.period || 1, rep_name: r.rep_name, rep_email: r.rep_email, pass: r.pass } }); n++; }
     catch (x) { flash($('#orgErr'), { bg: `„${r.name || '(без име)'}“: ${x.bg}`, en: `“${r.name || '(no name)'}”: ${x.en}` }); break; }
   }
   await loadOrgs(); const failed = rows.length - n;
@@ -275,8 +306,8 @@ $('#balOrg').addEventListener('change', () => { flash($('#balErr')); flash($('#b
 function drawBalance() {
   $('#balSave').hidden = !BAL.length;
   if (!BAL.length) { $('#balTable').innerHTML = `<tbody><tr><td class="mbEmpty">${L('Няма качени фактури за този сдружител.', 'No invoices uploaded for this member.')}</td></tr></tbody>`; return; }
-  $('#balTable').innerHTML = `<thead><tr><th>${L('Година', 'Year')}</th><th>${L('Месец', 'Month')}</th><th>${L('Сума, €', 'Amount, €')}</th><th>${L('Фактура', 'Invoice')}</th><th>${L('Платена', 'Paid')}</th><th></th></tr></thead><tbody>` +
-    BAL.map((v, i) => `<tr data-i="${i}" class="${v.paid ? 'paid' : ''}"><td>${v.year}</td><td>${L(...MONTHS[v.month - 1])}</td>
+  $('#balTable').innerHTML = `<thead><tr><th>${L('Период', 'Period')}</th><th>${L('Сума, €', 'Amount, €')}</th><th>${L('Фактура', 'Invoice')}</th><th>${L('Платена', 'Paid')}</th><th></th></tr></thead><tbody>` +
+    BAL.map((v, i) => `<tr data-i="${i}" class="${v.paid ? 'paid' : ''}"><td>${perL(v)}</td>
       <td><input data-k="amount" type="number" min="0" step="0.01" value="${v.amount}" class="num"></td>
       <td><a class="mbMini" href="${fileUrl('invoice', { id: v.id })}" target="_blank" rel="noopener" title="${esc(v.name)}"><canvas data-u="${fileUrl('invoice', { id: v.id })}"></canvas></a></td>
       <td><label class="mbCheck"><input data-k="paid" type="checkbox"${v.paid ? ' checked' : ''}><span></span></label></td>
@@ -287,7 +318,7 @@ $('#balTable').addEventListener('input', e => { const inp = e.target.closest('in
   if (inp.dataset.k === 'paid') { v.paid = inp.checked; tr.classList.toggle('paid', v.paid); } else v.amount = inp.value; tr.classList.add('dirty'); });
 $('#balTable').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return; const v = BAL[+b.dataset.del];
-  if (!confirm(RN.lang === 'en' ? `Delete the invoice for ${MONTHS[v.month - 1][1]} ${v.year}? This cannot be undone.` : `Да изтрия ли фактурата за ${MONTHS[v.month - 1][0].toLowerCase()} ${v.year}? Това не може да се отмени.`)) return;
+  if (!confirm(RN.lang === 'en' ? `Delete the invoice for ${perLabel(v, true)}? This cannot be undone.` : `Да изтрия ли фактурата за ${perLabel(v, false).toLowerCase()}? Това не може да се отмени.`)) return;
   try { await api('invoice_delete', { json: { id: v.id } }); flash($('#balOk'), null, ['Фактурата е изтрита.', 'Invoice deleted.']); await loadOrgs(); loadBalance(); }
   catch (x) { flash($('#balErr'), x); }
 });

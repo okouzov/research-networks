@@ -117,9 +117,10 @@
             <label class="mbField"><span><span lang="bg">Сдружител</span><span lang="en">Member organisation</span></span><select name="org" id="upOrg"></select></label>
             <div class="mbRow2">
               <label class="mbField"><span><span lang="bg">Година</span><span lang="en">Year</span></span><select name="year" id="upYear"></select></label>
-              <label class="mbField"><span><span lang="bg">Месец</span><span lang="en">Month</span></span><select name="month" id="upMonth"></select></label>
+              <label class="mbField"><span id="upMonthLbl"><span lang="bg">Месец</span><span lang="en">Month</span></span><select name="month" id="upMonth"></select></label>
             </div>
             <label class="mbField"><span><span lang="bg">Файл с фактурата (PDF до 20 MB)</span><span lang="en">Invoice file (PDF up to 20 MB)</span></span><input type="file" name="file" accept="application/pdf,.pdf"></label>
+            <input type="hidden" name="months" value="1">
             <p class="note mbSmall" id="upFee"></p>
             <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
             <button class="btn pri" type="submit"><span lang="bg">Запази</span><span lang="en">Save</span></button>

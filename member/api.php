@@ -16,11 +16,21 @@ function profile_of(array $db, array $w): array {
     foreach ($db['users'] as $u) if ($u['id'] === $w['id']) return ['kind' => 'op', 'name' => $u['name'], 'email' => $u['email'], 'photo' => (bool)$u['photo'], 'org' => null];
   } else {
     $i = org_index($db, $w['id']);
-    if ($i !== null) { $o = $db['orgs'][$i]; return ['kind' => 'member', 'name' => $o['rep']['name'], 'email' => $o['rep']['email'], 'photo' => (bool)$o['rep']['photo'], 'org' => $o['name'], 'fee' => $o['fee']]; }
+    if ($i !== null) { $o = $db['orgs'][$i]; return ['kind' => 'member', 'name' => $o['rep']['name'], 'email' => $o['rep']['email'], 'photo' => (bool)$o['rep']['photo'], 'org' => $o['name'], 'fee' => $o['fee'], 'period' => (int)($o['period'] ?? 1) ?: 1]; }
   }
   return [];
 }
-function inv_public(array $v): array { return ['id' => $v['id'], 'org' => $v['org'], 'year' => $v['year'], 'month' => $v['month'], 'amount' => $v['amount'], 'paid' => $v['paid'], 'name' => $v['name']]; }
+/* an invoice covers $months calendar months from $month (1 = month, 3 = quarter, 6 = half-year); older invoices have no 'months' and cover one month */
+function inv_months(array $v): int { return (int)($v['months'] ?? 1) ?: 1; }
+function inv_covers(array $v): array { return range($v['month'], $v['month'] + inv_months($v) - 1); }
+const NRN_PERIOD_NAMES = [1 => ['месечно', 'monthly'], 3 => ['тримесечно', 'quarterly'], 6 => ['шестмесечно', 'half-yearly']];
+const NRN_MONTHS_BG = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
+const NRN_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function inv_label(array $v, string $lang): string {
+  $m = $lang === 'bg' ? NRN_MONTHS_BG : NRN_MONTHS_EN; $n = inv_months($v);
+  return $n === 1 ? $m[$v['month'] - 1] . ' ' . $v['year'] : $m[$v['month'] - 1] . ' – ' . $m[$v['month'] + $n - 2] . ' ' . $v['year'];
+}
+function inv_public(array $v): array { return ['id' => $v['id'], 'org' => $v['org'], 'year' => $v['year'], 'month' => $v['month'], 'months' => inv_months($v), 'amount' => $v['amount'], 'paid' => $v['paid'], 'name' => $v['name']]; }
 function invoices_for(array $db, string $org): array {
   $l = array_values(array_map('inv_public', array_filter($db['invoices'], fn($v) => $v['org'] === $org)));
   usort($l, fn($x, $y) => [$x['year'], $x['month']] <=> [$y['year'], $y['month']]);
@@ -95,25 +105,34 @@ case 'invoices':
 
 case 'invoice_add':
   need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
-  $org = $in['org'] ?? ''; $year = (int)($in['year'] ?? 0); $month = (int)($in['month'] ?? 0);
+  $org = $in['org'] ?? ''; $year = (int)($in['year'] ?? 0); $month = (int)($in['month'] ?? 0); $months = (int)($in['months'] ?? 1);
   $miss = [];
   if ($org === '') $miss[] = ['сдружител', 'member organisation'];
   if (!$year) $miss[] = ['година', 'year'];
-  if (!$month) $miss[] = ['месец', 'month'];
+  if (!$month) $miss[] = [$months > 1 ? 'период' : 'месец', $months > 1 ? 'period' : 'month'];
   $f = $_FILES['file'] ?? null;
   if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) $miss[] = ['файл с фактурата', 'invoice file'];
   if ($miss) fail('Не сте избрали: ' . implode(', ', array_column($miss, 0)) . '.', 'Not selected: ' . implode(', ', array_column($miss, 1)) . '.');
   if (!in_array($year, NRN_YEARS, true) || $month < 1 || $month > 12) fail('Невалидна година или месец.', 'Invalid year or month.');
+  if (!isset(NRN_PERIOD_NAMES[$months]) || ($month - 1) % $months !== 0) fail('Невалиден период на фактурата.', 'Invalid invoice period.');
   upload_error($f, NRN_INVOICE_MAX, 'файлът', 'file');
   if (ext_of($f['name']) !== 'pdf' || !is_pdf($f['tmp_name'])) fail('Файлът трябва да е PDF.', 'The file must be a PDF.');
   $rel = 'invoices/' . id() . '.pdf';
-  $res = with_db(function (&$db) use ($org, $year, $month, $f, $rel) {
+  $res = with_db(function (&$db) use ($org, $year, $month, $months, $f, $rel) {
     $i = org_index($db, $org); if ($i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
     if ((int)$db['orgs'][$i]['fee'] <= 0) fail('За този сдружител не е зададена месечна вноска. Задайте я първо в „Данни за сдружителите“.', 'No monthly fee is set for this member. Set it first in “Member data”.');
-    foreach ($db['invoices'] as $v) if ($v['org'] === $org && $v['year'] === $year && $v['month'] === $month)
-      fail('За този сдружител вече има фактура за избрания месец. Изтрийте я от „Баланс“, ако искате да я замените.', 'This member already has an invoice for the chosen month. Delete it in “Balance” to replace it.');
+    $period = (int)($db['orgs'][$i]['period'] ?? 1) ?: 1;
+    if ($months !== $period) fail('Сдружителят се фактурира ' . NRN_PERIOD_NAMES[$period][0] . '. Презаредете страницата или сменете периода в „Данни за сдружителите“.', 'This member is billed ' . NRN_PERIOD_NAMES[$period][1] . '. Reload the page or change the period in “Member data”.');
+    $want = range($month, $month + $months - 1);
+    foreach ($db['invoices'] as $v) if ($v['org'] === $org && $v['year'] === $year && ($both = array_intersect($want, inv_covers($v)))) {
+      $m = reset($both);
+      if (inv_months($v) === 1) fail('За ' . NRN_MONTHS_BG[$m - 1] . ' ' . $year . ' вече има фактура. Изтрийте я от „Баланс“, ако искате да я замените.',
+        'There is already an invoice for ' . NRN_MONTHS_EN[$m - 1] . ' ' . $year . '. Delete it in “Balance” to replace it.');
+      fail('Месец ' . NRN_MONTHS_BG[$m - 1] . ' ' . $year . ' вече е включен във фактурата за ' . inv_label($v, 'bg') . '. Изтрийте я от „Баланс“, ако искате да я замените.',
+        NRN_MONTHS_EN[$m - 1] . ' ' . $year . ' is already covered by the invoice for ' . inv_label($v, 'en') . '. Delete it in “Balance” to replace it.');
+    }
     if (!move_uploaded_file($f['tmp_name'], storage_dir() . '/' . $rel)) fail('Файлът не можа да се запише.', 'The file could not be saved.', 500);
-    $v = ['id' => id(), 'org' => $org, 'year' => $year, 'month' => $month, 'amount' => (float)$db['orgs'][$i]['fee'], 'paid' => false, 'file' => $rel, 'name' => safe_name($f['name']), 'created' => now()];
+    $v = ['id' => id(), 'org' => $org, 'year' => $year, 'month' => $month, 'months' => $months, 'amount' => (float)$db['orgs'][$i]['fee'] * $months, 'paid' => false, 'file' => $rel, 'name' => safe_name($f['name']), 'created' => now()];
     $db['invoices'][] = $v;
     return inv_public($v);
   });
@@ -138,7 +157,7 @@ case 'balance_update':
 /* ---------- member organisations (operators) ---------- */
 case 'orgs':
   need_op(); $db = read_db();
-  $l = array_map(fn($o) => ['id' => $o['id'], 'name' => $o['name'], 'fee' => $o['fee'], 'rep_name' => $o['rep']['name'], 'rep_email' => $o['rep']['email'], 'has_pass' => (bool)$o['rep']['pass'],
+  $l = array_map(fn($o) => ['id' => $o['id'], 'name' => $o['name'], 'fee' => $o['fee'], 'period' => (int)($o['period'] ?? 1) ?: 1, 'rep_name' => $o['rep']['name'], 'rep_email' => $o['rep']['email'], 'has_pass' => (bool)$o['rep']['pass'],
     'due' => totals(invoices_for($db, $o['id']))['due']], $db['orgs']);
   usort($l, fn($x, $y) => strcoll($x['name'], $y['name']));
   out(['ok' => true, 'orgs' => $l, 'operators' => NRN_OPERATORS]);
@@ -146,19 +165,22 @@ case 'orgs':
 case 'org_save':
   need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
   $id = $in['id'] ?? ''; $name = trim($in['name'] ?? ''); $fee = $in['fee'] ?? '';
+  $period = isset($in['period']) ? (int)$in['period'] : null;
+  if ($period !== null && !isset(NRN_PERIOD_NAMES[$period])) fail('Невалиден период на фактуриране.', 'Invalid billing period.');
   $rn = trim($in['rep_name'] ?? ''); $re = trim($in['rep_email'] ?? ''); $pw = (string)($in['pass'] ?? '');
   if ($name === '') fail('Липсва име на сдружителя.', 'The member organisation name is missing.');
   $fee = trim((string)$fee);
   if ($fee === '' || !ctype_digit($fee) || ((int)$fee) % 500 !== 0) fail('Месечната вноска на „' . $name . '“ трябва да е цяло число в евро, кратно на 500 (например 500, 1000, 1500).', 'The monthly fee of “' . $name . '” must be a whole number of euros, a multiple of 500 (e.g. 500, 1000, 1500).');
   if ($re !== '' && !filter_var($re, FILTER_VALIDATE_EMAIL)) fail('Имейлът на представителя не е валиден.', 'The representative’s e-mail is not valid.');
   if ($pw !== '' && mb_strlen($pw) < 6) fail('Паролата трябва да е поне 6 знака.', 'The password must be at least 6 characters.');
-  $row = with_db(function (&$db) use ($id, $name, $fee, $rn, $re, $pw) {
+  $row = with_db(function (&$db) use ($id, $name, $fee, $period, $rn, $re, $pw) {
     if ($re !== '') { $acc = find_account($db, $re); if ($acc && !($acc['kind'] === 'member' && $acc['id'] === $id)) fail('Този имейл вече се използва от друг потребител.', 'This e-mail is already used by another account.'); }
     $i = $id !== '' ? org_index($db, $id) : null;
     if ($id !== '' && $i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
     if ($i === null) { $db['orgs'][] = ['id' => id(), 'name' => '', 'fee' => 0, 'rep' => ['name' => '', 'email' => '', 'pass' => null, 'photo' => null]]; $i = count($db['orgs']) - 1; }
     $o = &$db['orgs'][$i];
     $o['name'] = $name; $o['fee'] = (int)$fee; $o['rep']['name'] = $rn;
+    $o['period'] = $period ?? ((int)($o['period'] ?? 1) ?: 1);
     $newMail = lc($re) !== lc($o['rep']['email']);
     $o['rep']['email'] = $re;
     if ($pw !== '') $o['rep']['pass'] = password_hash($pw, PASSWORD_DEFAULT);

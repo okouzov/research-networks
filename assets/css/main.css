@@ -1260,3 +1260,13 @@ button.busy{opacity:.6;cursor:progress}
 .mbTkMail.ok{background:rgba(46,160,90,.12);color:#2e8a52}
 .mbTkMail.bad{background:rgba(210,60,60,.12);color:#c03c3c}
 #mailForm .mbCheck{margin:-6px 0 14px}
+/* member data: billing period select */
+.mbTable select{font:inherit;font-size:14px;color:var(--tx);background:rgba(255,255,255,.03);border:1px solid var(--line2);border-radius:10px;padding:9px 8px;width:100%;min-width:120px;box-sizing:border-box}
+.mbTable select:focus{outline:none;border-color:var(--cy)}
+.mbTable select option{background:#0b1834;color:var(--tx)}
+#uploadForm .mbRow2{grid-template-columns:minmax(110px,1fr) 2.2fr}
+@media (max-width:560px){#uploadForm .mbRow2{grid-template-columns:1fr}}
+/* member data with the billing column: name | fee | billing | rep | e-mail | password | due | x */
+#orgTable{min-width:1320px}#orgTable th:first-child{width:32%}
+#orgTable td:nth-child(3) select{min-width:136px}
+#orgTable td:nth-child(4) input{min-width:170px}#orgTable td:nth-child(5) input{min-width:210px;max-width:none}#orgTable td:nth-child(6) input{min-width:0;max-width:120px}

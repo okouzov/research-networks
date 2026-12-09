@@ -1270,3 +1270,28 @@ button.busy{opacity:.6;cursor:progress}
 #orgTable{min-width:1320px}#orgTable th:first-child{width:32%}
 #orgTable td:nth-child(3) select{min-width:136px}
 #orgTable td:nth-child(4) input{min-width:170px}#orgTable td:nth-child(5) input{min-width:210px;max-width:none}#orgTable td:nth-child(6) input{min-width:0;max-width:120px}
+
+/* balance: by member / summary by year */
+.mbModes{display:flex;gap:8px;flex-wrap:wrap}
+.mbLegend{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mbLegend .lg{width:14px;height:14px;border-radius:4px;display:inline-block}
+.mbLegend .lg.paid{background:rgba(46,160,90,.35);border:1px solid #2ea05a}
+.mbLegend .lg.due{background:rgba(220,70,70,.3);border:1px solid #d84646;margin-left:10px}
+.mbSumTable{min-width:1240px;font-size:13.5px}
+.mbSumTable th[scope=row]{text-align:left;font-weight:500;min-width:240px;max-width:320px}
+.mbSumTable th[scope=row] a{color:var(--tx);text-decoration:none}
+.mbSumTable th[scope=row] a:hover{color:var(--cy);text-decoration:underline}
+.mbSumTable .mbC{text-align:center;padding:4px 3px;min-width:58px}
+.mbSumTable td.mbC a{display:block;padding:6px 4px;border-radius:7px;font-variant-numeric:tabular-nums;text-decoration:none;font-weight:600}
+.mbSumTable td.mbC.paid a{background:rgba(46,160,90,.2);color:#3fbf74;border:1px solid rgba(46,160,90,.45)}
+.mbSumTable td.mbC.due a{background:rgba(220,70,70,.18);color:#ff7a7a;border:1px solid rgba(220,70,70,.45)}
+.mbSumTable td.mbC a:hover{filter:brightness(1.25)}
+.mbSumTable .mbTP{color:#3fbf74;font-weight:600;white-space:nowrap}
+.mbSumTable .mbTD{white-space:nowrap;font-weight:600}
+.mbSumTable .mbTD.due{color:#ff7a7a}
+.mbSumTable tfoot th,.mbSumTable tfoot td{border-top:2px solid var(--line2);font-weight:700;padding-top:12px}
+html[data-theme=light] .mbSumTable td.mbC.paid a,html[data-theme=light] .mbSumTable .mbTP{color:#1d7a43}
+html[data-theme=light] .mbSumTable td.mbC.due a,html[data-theme=light] .mbSumTable .mbTD.due{color:#b42323}
+.mbSumTable tbody th[scope=row],.mbSumTable tfoot th[scope=row]{font-family:var(--fb);text-transform:none;letter-spacing:0;font-size:14px;white-space:normal;line-height:1.3;color:var(--tx);width:24%}
+.mbSumTable tfoot th[scope=row]{font-weight:700}
+.mbSumTable th,.mbSumTable td{vertical-align:middle}

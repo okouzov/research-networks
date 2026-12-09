@@ -154,6 +154,13 @@ case 'balance_update':
   });
   out(['ok' => true]);
 
+case 'balance_all':
+  /* every invoice of every member, for the summary table by year */
+  need_op(); $db = read_db();
+  $orgs = array_map(fn($o) => ['id' => $o['id'], 'name' => $o['name'], 'period' => (int)($o['period'] ?? 1) ?: 1], $db['orgs']);
+  usort($orgs, fn($x, $y) => strcoll($x['name'], $y['name']));
+  out(['ok' => true, 'orgs' => $orgs, 'invoices' => array_values(array_map('inv_public', $db['invoices'])), 'years' => NRN_YEARS]);
+
 /* ---------- member organisations (operators) ---------- */
 case 'orgs':
   need_op(); $db = read_db();

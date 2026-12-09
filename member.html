@@ -139,12 +139,23 @@
 
         <!-- operator: balance -->
         <div class="mbView" data-v="balance">
-          <h2><span lang="bg">Баланс</span><span lang="en">Balance</span></h2>
-          <label class="mbField mbNarrow"><span><span lang="bg">Сдружител</span><span lang="en">Member organisation</span></span><select id="balOrg"></select></label>
-          <div class="mbSums" id="balSums"></div>
-          <div class="card tbl mbTblWrap"><table class="dtable mbTable" id="balTable"></table></div>
-          <p class="mbErr" id="balErr" hidden></p><p class="mbOk" id="balOk" hidden></p>
-          <button class="btn pri" type="button" id="balSave"><span lang="bg">Актуализирай</span><span lang="en">Update</span></button>
+          <div class="mbHead"><h2><span lang="bg">Баланс</span><span lang="en">Balance</span></h2>
+            <div class="mbModes" id="balModes">
+              <button class="chip on" type="button" data-mode="one"><span lang="bg">По сдружител</span><span lang="en">By member</span></button>
+              <button class="chip" type="button" data-mode="all"><span lang="bg">Обобщен по години</span><span lang="en">Summary by year</span></button>
+            </div></div>
+          <div id="balOne">
+            <label class="mbField mbNarrow"><span><span lang="bg">Сдружител</span><span lang="en">Member organisation</span></span><select id="balOrg"></select></label>
+            <div class="mbSums" id="balSums"></div>
+            <div class="card tbl mbTblWrap"><table class="dtable mbTable" id="balTable"></table></div>
+            <p class="mbErr" id="balErr" hidden></p><p class="mbOk" id="balOk" hidden></p>
+            <button class="btn pri" type="button" id="balSave"><span lang="bg">Актуализирай</span><span lang="en">Update</span></button>
+          </div>
+          <div id="balAll" hidden>
+            <div class="skTabs mbYears" id="balYears"></div>
+            <p class="note mbSmall mbLegend"><span class="lg paid"></span><span lang="bg">платена</span><span lang="en">paid</span> <span class="lg due"></span><span lang="bg">неплатена</span><span lang="en">unpaid</span> · <span lang="bg">Щракнете върху сума, за да отворите фактурата, или върху име – за подробния баланс на сдружителя. „Платени“ и „Дължими“ са за избраната година.</span><span lang="en">Click an amount to open the invoice, or a name for that member’s detailed balance. “Paid” and “Outstanding” are for the selected year.</span></p>
+            <div class="card tbl mbTblWrap"><table class="dtable mbTable mbSumTable" id="balAllTable"></table></div>
+          </div>
         </div>
 
         <!-- operator: TechCare requests -->

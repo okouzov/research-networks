@@ -77,7 +77,7 @@ function show(v) {
   $$('#mbNav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   $$('.mbView').forEach(s => s.hidden = s.dataset.v !== v);
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
-  ({ invoices: loadInvoices, upload: fillUpload, orgs: renderOrgs, balance: loadBalance, tickets: loadTickets, mail: loadMail }[v] || (() => {}))();
+  ({ invoices: loadInvoices, upload: fillUpload, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail }[v] || (() => {}))();
 }
 $('#mbNav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); show(a.dataset.v); });
 
@@ -331,6 +331,46 @@ $('#balSave').addEventListener('click', async e => {
   busy(btn, false);
 });
 
+/* ---------- operator: summary balance, all members by year ---------- */
+let balMode = 'one', ALL = null, allYear = null;
+const YCOL = ['var(--am)', 'var(--g2)', 'var(--pk)', 'var(--gr)', 'var(--cy)'];
+function setBalMode(m) {
+  balMode = m;
+  $$('#balModes .chip').forEach(c => c.classList.toggle('on', c.dataset.mode === m));
+  $('#balOne').hidden = m !== 'one'; $('#balAll').hidden = m !== 'all';
+  if (m === 'all') loadAll(); else loadBalance();
+}
+$('#balModes').addEventListener('click', e => { const c = e.target.closest('[data-mode]'); if (c) setBalMode(c.dataset.mode); });
+async function loadAll() {
+  try { ALL = await api('balance_all'); } catch (x) { $('#balAllTable').innerHTML = `<tbody><tr><td class="mbErr">${L(x.bg, x.en)}</td></tr></tbody>`; return; }
+  if (!allYear || !ALL.years.includes(allYear)) { const cur = new Date().getFullYear(); allYear = ALL.years.includes(cur) ? cur : ALL.years[0]; }
+  $('#balYears').innerHTML = ALL.years.map((y, i) => `<button class="chip${y === allYear ? ' on' : ''}" data-y="${y}" style="--c:${YCOL[i % YCOL.length]}"><span class="sk">${y}</span></button>`).join('');
+  drawAll();
+}
+$('#balYears').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (!b) return; allYear = +b.dataset.y; $$('#balYears .chip').forEach(c => c.classList.toggle('on', c === b)); drawAll(); });
+function drawAll() {
+  const en = RN.lang === 'en', inv = ALL.invoices.filter(v => v.year === allYear);
+  const num = n => (Math.round(n * 100) / 100).toLocaleString(en ? 'en-GB' : 'bg-BG', { maximumFractionDigits: 2 });
+  let tPaid = 0, tDue = 0;
+  const rows = ALL.orgs.map(o => {
+    const mine = inv.filter(v => v.org === o.id); let paid = 0, due = 0, cells = '';
+    for (let m = 1; m <= 12; m++) {
+      const v = mine.find(x => m >= x.month && m < x.month + nOf(x));
+      if (!v) { cells += '<td class="mbC"></td>'; continue; }
+      if (v.month !== m) continue;                     /* covered by a quarter / half-year cell to the left */
+      const n = Math.min(nOf(v), 13 - m);
+      if (v.paid) paid += +v.amount; else due += +v.amount;
+      cells += `<td class="mbC ${v.paid ? 'paid' : 'due'}"${n > 1 ? ` colspan="${n}"` : ''}><a href="${fileUrl('invoice', { id: v.id })}" target="_blank" rel="noopener" title="${esc(perLabel(v, en))} · ${v.paid ? (en ? 'paid' : 'платена') : (en ? 'unpaid' : 'неплатена')}">${num(v.amount)}</a></td>`;
+    }
+    tPaid += paid; tDue += due;
+    return `<tr><th scope="row"><a href="#balance" data-org="${o.id}">${esc(o.name)}</a></th>${cells}<td class="num mbTP">${money(paid)}</td><td class="num mbTD${due > 0 ? ' due' : ''}">${money(due)}</td></tr>`;
+  }).join('');
+  $('#balAllTable').innerHTML = `<thead><tr><th>${L('Сдружител', 'Member organisation')}</th>${MONTHS.map(m => `<th class="mbC" title="${en ? m[1] : m[0]}">${(en ? m[1] : m[0]).slice(0, 3)}</th>`).join('')}<th class="num">${L('Платени', 'Paid')}</th><th class="num">${L('Дължими', 'Outstanding')}</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><th scope="row">${L(`Общо за ${allYear}`, `Total for ${allYear}`)}</th><td colspan="12"></td><td class="num mbTP">${money(tPaid)}</td><td class="num mbTD${tDue > 0 ? ' due' : ''}">${money(tDue)}</td></tr></tfoot>`;
+}
+$('#balAllTable').addEventListener('click', e => { const a = e.target.closest('[data-org]'); if (!a) return; e.preventDefault(); $('#balOrg').innerHTML = orgOpts(a.dataset.org, ''); $('#balOrg').value = a.dataset.org; setBalMode('one'); });
+
 /* ---------- operator: TechCare requests ---------- */
 async function loadTickets() {
   let d; try { d = await api('tickets'); } catch (x) { $('#tkList').innerHTML = `<p class="mbErr">${L(x.bg, x.en)}</p>`; return; }
@@ -386,7 +426,7 @@ $('#mailTest').addEventListener('click', async e => {
 document.addEventListener('rn:lang', () => {
   fillTypes(); if (!ME) return;
   fillProfile(); const v = location.hash.slice(1);
-  if (v === 'invoices') renderInvGrid(); if (v === 'upload') fillUpload(); if (v === 'orgs') drawOrgs(); if (v === 'balance' && BAL.length) { loadBalance(); } if (v === 'tickets') loadTickets(); if (v === 'mail') loadMail();
+  if (v === 'invoices') renderInvGrid(); if (v === 'upload') fillUpload(); if (v === 'orgs') drawOrgs(); if (v === 'balance') { if (balMode === 'all') { if (ALL) drawAll(); } else if (BAL.length) loadBalance(); } if (v === 'tickets') loadTickets(); if (v === 'mail') loadMail();
 });
 
 /* start */

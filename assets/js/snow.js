@@ -35,7 +35,7 @@
   }
 
   function make(top) {
-    const far = Math.random() < .45, r = far ? 5 + Math.random() * 4 : 9 + Math.random() * 8;
+    const far = false, r = 9 + Math.random() * 8;   /* only the big, near flakes */
     return { x: Math.random() * W, y: top ? -30 - Math.random() * H * .3 : Math.random() * H, r: Math.round(r),
       kind: Math.floor(Math.random() * 3), vy: (far ? 18 : 30) + Math.random() * 22, ph: Math.random() * 6.28,
       sw: 12 + Math.random() * 26, fq: .4 + Math.random() * .7, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .9,
@@ -45,7 +45,7 @@
   function size() {
     DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     cv.width = W * DPR; cv.height = H * DPR; sprites.clear();
-    const n = Math.round(Math.min(34, Math.max(12, W * H / 52000)));   /* sparse: ~1 flake per 52 000 px² */
+    const n = Math.round(Math.min(19, Math.max(7, W * H / 95000)));   /* sparse: ~1 flake per 95 000 px² */
     while (flakes.length < n) flakes.push(make(false)); flakes.length = n;
   }
 

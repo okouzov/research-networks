@@ -8,6 +8,7 @@
   document.body.appendChild(cv);
   const cx = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1, flakes = [], sprites = new Map(), raf = 0, last = 0, gone = false;
+  const MAPS = [...document.querySelectorAll('.mapBox')];   /* areas the snow must not cover */
   const light = () => document.documentElement.dataset.theme === 'light';
 
   /* one six-armed cartoon flake drawn once per size/kind and reused */
@@ -53,11 +54,15 @@
     const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
     cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, W, H);
     const lt = light();
+    /* the map is kept clear: a flake that reaches it vanishes and comes back just below it */
+    const keep = MAPS.map(m => m.getBoundingClientRect()).filter(b => b.bottom > 0 && b.top < H);
     for (const f of flakes) {
-      f.y += f.vy * dt; f.ph += f.fq * dt; f.rot += f.vr * dt;
+      f.y += f.vy * dt; f.ph += f.fq * dt; f.rot += f.vr * dt; f.fade = Math.min(1, (f.fade ?? 1) + dt * 1.6);
       if (f.y > H + 30) Object.assign(f, make(true));
-      const sp = sprite(f.r, f.kind, lt), x = f.x + Math.sin(f.ph) * f.sw;
-      cx.save(); cx.globalAlpha = f.a; cx.translate(x, f.y); cx.rotate(f.rot);
+      const x = f.x + Math.sin(f.ph) * f.sw, pad = f.r + 4;
+      for (const b of keep) if (x > b.left - pad && x < b.right + pad && f.y > b.top - pad && f.y < b.bottom + pad) { f.y = b.bottom + pad; f.fade = 0; }
+      const sp = sprite(f.r, f.kind, lt);
+      cx.save(); cx.globalAlpha = f.a * f.fade; cx.translate(x, f.y); cx.rotate(f.rot);
       cx.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s); cx.restore();
     }
     raf = requestAnimationFrame(frame);

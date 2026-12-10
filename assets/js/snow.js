@@ -1,0 +1,81 @@
+/* Cartoon snowfall for the home page only.
+   Sparse on purpose so the text stays readable; never catches clicks;
+   fades out the moment a link to another page is clicked. */
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas');
+  cv.className = 'snowLayer'; cv.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cv);
+  const cx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1, flakes = [], sprites = new Map(), raf = 0, last = 0, gone = false;
+  const light = () => document.documentElement.dataset.theme === 'light';
+
+  /* one six-armed cartoon flake drawn once per size/kind and reused */
+  function sprite(r, kind, lt) {
+    const key = r + '|' + kind + '|' + lt; if (sprites.has(key)) return sprites.get(key);
+    const pad = 4, s = Math.ceil((r + pad) * 2), c = document.createElement('canvas');
+    c.width = c.height = s * DPR; const g = c.getContext('2d'); g.scale(DPR, DPR); g.translate(s / 2, s / 2);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const arms = (w, col) => {
+      g.strokeStyle = col; g.lineWidth = w;
+      for (let i = 0; i < 6; i++) {
+        g.save(); g.rotate(i * Math.PI / 3); g.beginPath();
+        g.moveTo(0, 0); g.lineTo(0, -r);
+        if (kind !== 2) { const b = r * (kind ? .42 : .55), l = r * .3; g.moveTo(0, -b); g.lineTo(-l, -b - l); g.moveTo(0, -b); g.lineTo(l, -b - l); }
+        if (kind === 1) { const b = r * .78, l = r * .18; g.moveTo(0, -b); g.lineTo(-l, -b - l); g.moveTo(0, -b); g.lineTo(l, -b - l); }
+        g.stroke(); g.restore();
+      }
+      g.beginPath(); g.arc(0, 0, r * (kind === 2 ? .3 : .16), 0, Math.PI * 2); g.fillStyle = col; g.fill();
+    };
+    /* thick soft outline first, then the white body: the "animated film" look */
+    arms(Math.max(2.6, r * .26), lt ? 'rgba(55,115,195,.85)' : 'rgba(120,180,255,.45)');
+    arms(Math.max(1.4, r * .13), '#fff');
+    if (kind === 2) { g.beginPath(); g.arc(-r * .08, -r * .08, r * .1, 0, Math.PI * 2); g.fillStyle = 'rgba(190,225,255,.9)'; g.fill(); }
+    const o = { c, s }; sprites.set(key, o); return o;
+  }
+
+  function make(top) {
+    const far = Math.random() < .45, r = far ? 5 + Math.random() * 4 : 9 + Math.random() * 8;
+    return { x: Math.random() * W, y: top ? -30 - Math.random() * H * .3 : Math.random() * H, r: Math.round(r),
+      kind: Math.floor(Math.random() * 3), vy: (far ? 18 : 30) + Math.random() * 22, ph: Math.random() * 6.28,
+      sw: 12 + Math.random() * 26, fq: .4 + Math.random() * .7, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .9,
+      a: far ? .55 : .9 };
+  }
+
+  function size() {
+    DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR; sprites.clear();
+    const n = Math.round(Math.min(34, Math.max(12, W * H / 52000)));   /* sparse: ~1 flake per 52 000 px² */
+    while (flakes.length < n) flakes.push(make(false)); flakes.length = n;
+  }
+
+  function frame(t) {
+    const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, W, H);
+    const lt = light();
+    for (const f of flakes) {
+      f.y += f.vy * dt; f.ph += f.fq * dt; f.rot += f.vr * dt;
+      if (f.y > H + 30) Object.assign(f, make(true));
+      const sp = sprite(f.r, f.kind, lt), x = f.x + Math.sin(f.ph) * f.sw;
+      cx.save(); cx.globalAlpha = f.a; cx.translate(x, f.y); cx.rotate(f.rot);
+      cx.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s); cx.restore();
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function stop() { if (gone) return; gone = true; cv.classList.add('off'); setTimeout(() => cancelAnimationFrame(raf), 400); }
+  function start() { gone = false; last = 0; cv.classList.remove('off'); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+
+  /* clicking a link that leaves this page → the snow goes away at once */
+  document.addEventListener('click', e => {
+    if (e.target.closest('#memberBtn')) return stop();   /* button that opens member.html from JS */
+    const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const u = new URL(a.href, location.href);
+    if (u.pathname === location.pathname && u.search === location.search) return;   /* same page / #anchor */
+    stop();
+  }, true);
+  addEventListener('pagehide', stop);
+  addEventListener('pageshow', e => { if (e.persisted) start(); });   /* back button from another page */
+  addEventListener('resize', size);
+  size(); start();
+})();

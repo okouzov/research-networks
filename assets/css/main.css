@@ -1388,3 +1388,7 @@ html[data-theme=light] .mbInv.cov.unpaid .mbThumb b{color:#b42323}
 .mbCapRow .mbCheck input+span{width:18px;height:18px}
 .mbCapRow .mbCheck input:checked+span::after{font-size:12px}
 .mbCapRow .mbCheck input:not(:checked)+span{border-color:var(--mut)}
+/* dialog: the representative's phone on top, then the organisation's name and its data */
+.mbDlgHead .mbField{flex:1;margin:0}
+.mbDlgOrg{margin:18px 0 14px;padding-top:16px;border-top:1px solid var(--line2);font-size:18px}
+.mbDlgHead{align-items:flex-start}.mbDlgHead .mbX{margin-top:0}

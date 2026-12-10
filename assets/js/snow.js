@@ -8,7 +8,16 @@
   document.body.appendChild(cv);
   const cx = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1, flakes = [], sprites = new Map(), raf = 0, last = 0, gone = false;
-  const MAPS = [...document.querySelectorAll('.mapBox')];   /* areas the snow must not cover */
+  /* the outline of Bulgaria on the map: flakes never fall over it */
+  let land = null;
+  function onLand(x, y, r) {
+    if (!land || !land.isConnected) land = document.querySelector('path.bgnLand');
+    if (!land) return false;
+    const m = land.getScreenCTM(); if (!m) return false; const inv = m.inverse();
+    for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]])
+      if (land.isPointInFill(new DOMPoint(x + dx, y + dy).matrixTransform(inv))) return true;
+    return false;
+  }
   const light = () => document.documentElement.dataset.theme === 'light';
 
   /* one six-armed cartoon flake drawn once per size/kind and reused */
@@ -36,9 +45,9 @@
   }
 
   function make(top) {
-    const far = false, r = 9 + Math.random() * 8;   /* only the big, near flakes */
+    const far = Math.random() < .45, r = far ? 5 + Math.random() * 4 : 9 + Math.random() * 8;
     return { x: Math.random() * W, y: top ? -30 - Math.random() * H * .3 : Math.random() * H, r: Math.round(r),
-      kind: Math.floor(Math.random() * 3), vy: (far ? 18 : 30) + Math.random() * 22, ph: Math.random() * 6.28,
+      kind: Math.random() < .5 ? 0 : 1,   /* only the branched flakes */ vy: (far ? 18 : 30) + Math.random() * 22, ph: Math.random() * 6.28,
       sw: 12 + Math.random() * 26, fq: .4 + Math.random() * .7, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .9,
       a: far ? .55 : .9 };
   }
@@ -46,7 +55,7 @@
   function size() {
     DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     cv.width = W * DPR; cv.height = H * DPR; sprites.clear();
-    const n = Math.round(Math.min(19, Math.max(7, W * H / 95000)));   /* sparse: ~1 flake per 95 000 px² */
+    const n = Math.round(Math.min(23, Math.max(8, W * H / 78000)));   /* sparse: ~1 flake per 78 000 px² */
     while (flakes.length < n) flakes.push(make(false)); flakes.length = n;
   }
 
@@ -55,12 +64,14 @@
     cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, W, H);
     const lt = light();
     /* the map is kept clear: a flake that reaches it vanishes and comes back just below it */
-    const keep = MAPS.map(m => m.getBoundingClientRect()).filter(b => b.bottom > 0 && b.top < H);
     for (const f of flakes) {
       f.y += f.vy * dt; f.ph += f.fq * dt; f.rot += f.vr * dt; f.fade = Math.min(1, (f.fade ?? 1) + dt * 1.6);
       if (f.y > H + 30) Object.assign(f, make(true));
       const x = f.x + Math.sin(f.ph) * f.sw, pad = f.r + 4;
-      for (const b of keep) if (x > b.left - pad && x < b.right + pad && f.y > b.top - pad && f.y < b.bottom + pad) { f.y = b.bottom + pad; f.fade = 0; }
+      if (f.y > 0 && f.y < H && onLand(x, f.y, pad)) {   /* reached the map: vanish, come back just below the outline */
+        let y = f.y; while (y < H + 40 && onLand(x, y, pad)) y += 6;
+        f.y = y; f.fade = 0;
+      }
       const sp = sprite(f.r, f.kind, lt);
       cx.save(); cx.globalAlpha = f.a * f.fade; cx.translate(x, f.y); cx.rotate(f.rot);
       cx.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s); cx.restore();

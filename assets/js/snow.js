@@ -44,9 +44,17 @@
     const o = { c, s }; sprites.set(key, o); return o;
   }
 
-  function make(top) {
+  /* every flake owns a vertical strip of the screen, so the snow is spread evenly instead of clumping;
+     a few extra strips sit in the empty band left of the map */
+  let BASE = 1;
+  const LEFT_EXTRA = 4;
+  function slotX(i) {
+    if (i >= BASE) return Math.random() * W * .24;
+    return (i + .15 + Math.random() * .7) / BASE * W;
+  }
+  function make(top, i) {
     const far = Math.random() < .45, r = far ? 5 + Math.random() * 4 : 9 + Math.random() * 8;
-    return { x: Math.random() * W, y: top ? -30 - Math.random() * H * .3 : Math.random() * H, r: Math.round(r),
+    return { i, x: slotX(i), y: top ? -30 - Math.random() * H * .3 : Math.random() * H, r: Math.round(r),
       kind: Math.random() < .5 ? 0 : 1,   /* only the branched flakes */ vy: (far ? 18 : 30) + Math.random() * 22, ph: Math.random() * 6.28,
       sw: 12 + Math.random() * 26, fq: .4 + Math.random() * .7, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .9,
       a: far ? .55 : .9 };
@@ -56,7 +64,8 @@
     DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     cv.width = W * DPR; cv.height = H * DPR; sprites.clear();
     const n = Math.round(Math.min(23, Math.max(8, W * H / 78000)));   /* sparse: ~1 flake per 78 000 px² */
-    while (flakes.length < n) flakes.push(make(false)); flakes.length = n;
+    BASE = n; flakes = [];
+    for (let i = 0; i < n + LEFT_EXTRA; i++) flakes.push(make(false, i));
   }
 
   function frame(t) {
@@ -66,7 +75,7 @@
     /* the map is kept clear: a flake that reaches it vanishes and comes back just below it */
     for (const f of flakes) {
       f.y += f.vy * dt; f.ph += f.fq * dt; f.rot += f.vr * dt; f.fade = Math.min(1, (f.fade ?? 1) + dt * 1.6);
-      if (f.y > H + 30) Object.assign(f, make(true));
+      if (f.y > H + 30) Object.assign(f, make(true, f.i));
       const x = f.x + Math.sin(f.ph) * f.sw, pad = f.r + 4;
       if (f.y > 0 && f.y < H && onLand(x, f.y, pad)) {   /* reached the map: vanish, come back just below the outline */
         let y = f.y; while (y < H + 40 && onLand(x, y, pad)) y += 6;

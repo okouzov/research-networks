@@ -191,6 +191,25 @@ case 'invoice_delete':
   with_db(function (&$db) use ($id) { $i = inv_index($db, $id); if ($i === null) fail('Фактурата не е намерена.', 'Invoice not found.'); del_file($db['invoices'][$i]['file']); array_splice($db['invoices'], $i, 1); });
   out(['ok' => true]);
 
+case 'invoice_merge':
+  /* joins an invoice with the one that starts right after it (e.g. old monthly invoices that were really one quarter):
+     one invoice remains, with the first one's file, the summed amount, and "paid" only if both were paid */
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = $in['id'] ?? '';
+  $res = with_db(function (&$db) use ($id) {
+    $i = inv_index($db, $id); if ($i === null) fail('Фактурата не е намерена.', 'Invoice not found.');
+    $a = $db['invoices'][$i]; $next = $a['month'] + inv_months($a); $j = null;
+    foreach ($db['invoices'] as $k => $v) if ($v['org'] === $a['org'] && $v['year'] === $a['year'] && $v['month'] === $next) { $j = $k; break; }
+    if ($j === null) fail('След фактурата за ' . inv_label($a, 'bg') . ' няма фактура, която да започва веднага след нея.', 'There is no invoice starting right after the one for ' . inv_label($a, 'en') . '.');
+    $b = $db['invoices'][$j];
+    $db['invoices'][$i]['months'] = inv_months($a) + inv_months($b);
+    $db['invoices'][$i]['amount'] = round($a['amount'] + $b['amount'], 2);
+    $db['invoices'][$i]['paid'] = $a['paid'] && $b['paid'];
+    del_file($b['file']); array_splice($db['invoices'], $j, 1);
+    return inv_public($db['invoices'][$i > $j ? $i - 1 : $i]);
+  });
+  out(['ok' => true, 'invoice' => $res]);
+
 case 'balance_update':
   need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
   $rows = $in['rows'] ?? [];

@@ -177,7 +177,8 @@ function drawTiles(el, list, year, op) {
     const url = fileUrl('invoice', { id: v.id });
     const title = nOf(v) > 1 ? perL(v) : mon;
     /* operator: ✎ / ✕ in the corner of the picture, the "Paid" tick to the right of the amount */
-    const tools = op ? `<div class="mbThumbTools"><button class="mbIco" type="button" data-amt="${v.id}" title="${RN.lang === 'en' ? 'Correct the amount' : 'Поправи сумата'}">✎</button><button class="mbIco" type="button" data-del="${v.id}" title="${RN.lang === 'en' ? 'Delete the invoice' : 'Изтрий фактурата'}">✕</button></div>` : '';
+    const nx = op && list.find(x => x.year === year && x.month === v.month + nOf(v));
+    const tools = op ? `<div class="mbThumbTools">${nx ? `<button class="mbIco" type="button" data-merge="${v.id}" title="${RN.lang === 'en' ? `Merge with the next invoice (${perLabel(nx, true)})` : `Обедини със следващата фактура (${perLabel(nx, false).toLowerCase()})`}">⇥</button>` : ''}<button class="mbIco" type="button" data-amt="${v.id}" title="${RN.lang === 'en' ? 'Correct the amount' : 'Поправи сумата'}">✎</button><button class="mbIco" type="button" data-del="${v.id}" title="${RN.lang === 'en' ? 'Delete the invoice' : 'Изтрий фактурата'}">✕</button></div>` : '';
     const cap = op ? `<div class="mbInvCap">${title}<div class="mbCapRow"><b>${money(v.amount)}</b><label class="mbCheck"><input type="checkbox" data-paid="${v.id}"${v.paid ? ' checked' : ''}><span></span>${L('Платена', 'Paid')}</label></div></div>`
       : `<div class="mbInvCap">${title}<span>${money(v.amount)}</span></div>`;
     h += `<div class="mbInv has${v.paid ? ' paid' : ''}"><div class="mbThumbWrap"><a class="mbThumb" href="${url}" title="${esc(v.name)}"><canvas data-u="${url}"></canvas>${v.paid ? `<em>${L('Платена', 'Paid')}</em>` : ''}</a>${tools}</div>${cap}</div>`;
@@ -402,6 +403,19 @@ $('#balGrid').addEventListener('change', async e => {
   catch (x) { c.checked = !c.checked; c.disabled = false; flash($('#balErr'), x); }
 });
 $('#balGrid').addEventListener('click', async e => {
+  const mg = e.target.closest('[data-merge]');
+  if (mg) {
+    flash($('#balErr')); flash($('#balOk'));
+    const v = BAL.find(x => x.id === mg.dataset.merge), nx = v && BAL.find(x => x.year === v.year && x.month === v.month + nOf(v)); if (!nx) return;
+    const both = { year: v.year, month: v.month, months: nOf(v) + nOf(nx) }, sum = money(+v.amount + +nx.amount);
+    const q = RN.lang === 'en'
+      ? `Merge the invoice for ${perLabel(v, true)} with the next one (${perLabel(nx, true)})?\n\nOne invoice will remain, for ${perLabel(both, true)}, amount ${sum}, with the file of the first one. The file of the second one will be deleted.${v.paid !== nx.paid ? '\n\nOnly one of them is marked as paid, so the merged invoice will be unpaid.' : ''}`
+      : `Да обединя ли фактурата за ${perLabel(v, false).toLowerCase()} със следващата (${perLabel(nx, false).toLowerCase()})?\n\nЩе остане една фактура за ${perLabel(both, false).toLowerCase()} на стойност ${sum}, с файла на първата. Файлът на втората ще бъде изтрит.${v.paid !== nx.paid ? '\n\nСамо едната е отбелязана като платена, затова обединената ще е неплатена.' : ''}`;
+    if (!confirm(q)) return;
+    try { await api('invoice_merge', { json: { id: v.id } }); await balChanged(); flash($('#balOk'), null, [`Фактурите са обединени във фактура за ${perLabel(both, false).toLowerCase()}.`, `The invoices are merged into one for ${perLabel(both, true)}.`]); }
+    catch (x) { flash($('#balErr'), x); }
+    return;
+  }
   const a = e.target.closest('[data-amt]'), d = e.target.closest('[data-del]');
   if (!a && !d) return; flash($('#balErr')); flash($('#balOk'));
   const v = BAL.find(x => x.id === (a || d).dataset[a ? 'amt' : 'del']); if (!v) return;

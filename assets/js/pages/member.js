@@ -7,18 +7,12 @@ const MONTHS = [['Януари', 'January'], ['Февруари', 'February'], [
   ['Юли', 'July'], ['Август', 'August'], ['Септември', 'September'], ['Октомври', 'October'], ['Ноември', 'November'], ['Декември', 'December']];
 const TYPES = { connectivity: ['Проблем със свързаност', 'Connectivity problem'], ddos: ['DDoS атака', 'DDoS attack'], unreachable: ['Недостъпен адрес', 'Unreachable address'], other: ['Друго', 'Other'] };
 /* billing periods: 1 month, a calendar quarter, a calendar half-year */
-const PERIODS = { 1: ['Месечно', 'Monthly'], 3: ['Тримесечно', 'Quarterly'], 6: ['Шестмесечно', 'Half-yearly'] };
-const ROMAN = ['I', 'II', 'III', 'IV'];
+const PERIODS = { 1: ['Месечно', 'Monthly'], 3: ['Тримесечно', 'Quarterly'], 6: ['Шестмесечно', 'Half-yearly'], 12: ['Годишно', 'Yearly'] };
 const nOf = v => +v.months || 1;
 const mName = (m, en) => MONTHS[m - 1][en ? 1 : 0];
 /* "Януари 2027" or "Януари – Март 2027" */
 const perLabel = (v, en) => nOf(v) === 1 ? `${mName(v.month, en)} ${v.year}` : `${mName(v.month, en)} – ${mName(v.month + nOf(v) - 1, en)} ${v.year}`;
 const perL = v => L(perLabel(v, false), perLabel(v, true));
-/* choices for the upload form: "I тримесечие (януари – март)" */
-function periodChoices(n) {
-  return Array.from({ length: 12 / n }, (_, k) => { const m = k * n + 1, span = [mName(m, false).toLowerCase() + ' – ' + mName(m + n - 1, false).toLowerCase(), mName(m, true) + ' – ' + mName(m + n - 1, true)];
-    return { m, t: n === 1 ? [mName(m, false), mName(m, true)] : n === 3 ? [`${ROMAN[k]} тримесечие (${span[0]})`, `Q${k + 1} (${span[1]})`] : [`${ROMAN[k]} шестмесечие (${span[0]})`, `H${k + 1} (${span[1]})`] }; });
-}
 const TK_EXT = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'svg', 'pdf'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => (Math.round(n * 100) / 100).toLocaleString(RN.lang === 'en' ? 'en-GB' : 'bg-BG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -89,9 +83,35 @@ function fillProfile() {
   $('#sideName').textContent = ME.name || ME.email;
   $('#sideOrg').innerHTML = ME.kind === 'op' ? L('Оператор', 'Operator') : esc(ME.org || '');
   avatar($('#sideAvatar')); avatar($('#profAvatar'));
-  const f = $('#profileForm'); f.name.value = ME.name || ''; f.email.value = ME.email || ''; f.org.value = ME.org || '';
+  const f = $('#profileForm'); f.name.value = ME.name || ''; f.phone.value = ME.phone || ''; f.email.value = ME.email || ''; f.org.value = ME.org || '';
   $('#profOrgRow').hidden = ME.kind === 'op';
+  if (ME.kind === 'member') { const o = $('#orgForm'); o.org.value = ME.org || ''; fillDetails(o, ME.details || {}); }
 }
+
+/* organisation data (profile block of a member, and the operator's dialog) */
+const finRow = f => `<div class="mbFinRow"><input data-f="name" maxlength="120" placeholder="${RN.lang === 'en' ? 'Full name' : 'Име и фамилия'}" value="${esc(f.name || '')}"><input data-f="email" type="email" maxlength="160" placeholder="${RN.lang === 'en' ? 'E-mail' : 'Имейл'}" value="${esc(f.email || '')}"><button class="mbX" type="button" data-fin-del title="${RN.lang === 'en' ? 'Remove' : 'Премахни'}">✕</button></div>`;
+function fillDetails(form, d) {
+  ['bulstat', 'mol', 'address'].forEach(k => form[k].value = d[k] || '');
+  form.iban.value = (d.iban || '').replace(/(.{4})(?=.)/g, '$1 ');   /* shown in groups of four, stored without spaces */
+  const list = d.finance && d.finance.length ? d.finance : [{}];
+  form.querySelector('.mbFinList').innerHTML = list.map(finRow).join('');
+}
+function readDetails(form) {
+  const fin = [...form.querySelectorAll('.mbFinRow')].map(r => ({ name: r.querySelector('[data-f=name]').value.trim(), email: r.querySelector('[data-f=email]').value.trim() })).filter(x => x.name || x.email);
+  return { bulstat: form.bulstat.value.trim(), mol: form.mol.value.trim(), address: form.address.value.trim(), iban: form.iban.value.trim(), finance: fin };
+}
+document.addEventListener('click', e => {
+  const add = e.target.closest('[data-fin-add]');
+  if (add) { const box = add.closest('form').querySelector('.mbFinList'); if (box.children.length < 6) { box.insertAdjacentHTML('beforeend', finRow({})); box.lastElementChild.querySelector('input').focus(); } return; }
+  const del = e.target.closest('[data-fin-del]');
+  if (del) { const row = del.closest('.mbFinRow'), box = row.parentNode; if (box.children.length > 1) row.remove(); else row.querySelectorAll('input').forEach(i => i.value = ''); }
+});
+$('#orgForm').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, btn = f.querySelector('button[type=submit]'); msg(f); busy(btn, true);
+  try { const d = await api('my_org', { json: { details: readDetails(f) } }); ME = { ...ME, ...d.me }; fillDetails(f, ME.details || {}); msg(f, null, ['Данните за организацията са запазени.', 'The organisation details have been saved.']); }
+  catch (x) { msg(f, x); }
+  busy(btn, false);
+});
 $('#profileForm').photo.addEventListener('change', e => {
   const file = e.target.files[0]; if (!file) return;
   if (file.size > 5 * 1048576) { msg($('#profileForm'), { bg: 'Снимката е по-голяма от 5 MB.', en: 'The photo is larger than 5 MB.' }); e.target.value = ''; return; }
@@ -100,7 +120,7 @@ $('#profileForm').photo.addEventListener('change', e => {
 });
 $('#profileForm').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, btn = f.querySelector('button[type=submit]');
-  const fd = new FormData(); fd.append('name', f.name.value); if (f.photo.files[0]) fd.append('photo', f.photo.files[0]);
+  const fd = new FormData(); fd.append('name', f.name.value); fd.append('phone', f.phone.value); if (f.photo.files[0]) fd.append('photo', f.photo.files[0]);
   busy(btn, true);
   try { const d = await api('profile', { body: fd }); ME = { ...ME, ...d.me }; f.photo.value = ''; fillProfile(); msg(f, null, ['Профилът е запазен.', 'Profile saved.']); }
   catch (x) { msg(f, x); }
@@ -134,6 +154,38 @@ async function pump() {
   thumbBusy = false; pump();
 }
 
+/* ---------- invoice tiles by month (member view and the operator's balance by member) ---------- */
+const YCOL = ['var(--am)', 'var(--g2)', 'var(--pk)', 'var(--gr)', 'var(--cy)']; // 2026 orange, 2027 violet, 2028 pink, 2029 green, 2030 cyan
+/* remembered for the tab, so Back from an opened invoice returns to the same year / member / view */
+const store = { get: k => { try { return sessionStorage.getItem('nrn.' + k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem('nrn.' + k, v); } catch (e) {} } };
+function yearTabs(el, cur) { el.innerHTML = YEARS.map((y, i) => `<button class="chip${y === cur ? ' on' : ''}" data-y="${y}" style="--c:${YCOL[i % YCOL.length]}"><span class="sk">${y}</span></button>`).join(''); }
+function pickYear(list, saved) {
+  if (YEARS.includes(+saved)) return +saved;
+  const withInv = YEARS.filter(y => list.some(v => v.year === y));
+  return withInv.length ? withInv[withInv.length - 1] : (YEARS.includes(new Date().getFullYear()) ? new Date().getFullYear() : YEARS[0]);
+}
+function drawTiles(el, list, year, op) {
+  let h = '';
+  for (let m = 1; m <= 12; m++) {
+    const v = list.find(x => x.year === year && m >= x.month && m < x.month + nOf(x));
+    const mon = L(`${MONTHS[m - 1][0]} ${year}`, `${MONTHS[m - 1][1]} ${year}`);
+    if (!v) { h += `<div class="mbInv"><div class="mbThumb empty"></div><div class="mbInvCap">${mon}</div></div>`; continue; }
+    if (v.month !== m) {   /* a later month of a quarter / half-year / year: no picture, only whether it is paid */
+      h += `<div class="mbInv cov ${v.paid ? 'paid' : 'unpaid'}"><div class="mbThumb cov"><b>${v.paid ? L('Платена', 'Paid') : L('Неплатена', 'Unpaid')}</b><small>${L('по фактурата за', 'invoiced with')}<br>${perL(v)}</small></div><div class="mbInvCap">${mon}</div></div>`;
+      continue;
+    }
+    const url = fileUrl('invoice', { id: v.id });
+    const title = nOf(v) > 1 ? perL(v) : mon;
+    /* operator: ✎ / ✕ in the corner of the picture, the "Paid" tick to the right of the amount */
+    const tools = op ? `<div class="mbThumbTools"><button class="mbIco" type="button" data-amt="${v.id}" title="${RN.lang === 'en' ? 'Correct the amount' : 'Поправи сумата'}">✎</button><button class="mbIco" type="button" data-del="${v.id}" title="${RN.lang === 'en' ? 'Delete the invoice' : 'Изтрий фактурата'}">✕</button></div>` : '';
+    const cap = op ? `<div class="mbInvCap">${title}<div class="mbCapRow"><b>${money(v.amount)}</b><label class="mbCheck"><input type="checkbox" data-paid="${v.id}"${v.paid ? ' checked' : ''}><span></span>${L('Платена', 'Paid')}</label></div></div>`
+      : `<div class="mbInvCap">${title}<span>${money(v.amount)}</span></div>`;
+    h += `<div class="mbInv has${v.paid ? ' paid' : ''}"><div class="mbThumbWrap"><a class="mbThumb" href="${url}" title="${esc(v.name)}"><canvas data-u="${url}"></canvas>${v.paid ? `<em>${L('Платена', 'Paid')}</em>` : ''}</a>${tools}</div>${cap}</div>`;
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('canvas[data-u]').forEach(c => thumb(c, c.dataset.u));
+}
+
 /* ---------- member: invoices ---------- */
 let invYear = null, INV = [];
 function sums(el, t) {
@@ -144,28 +196,12 @@ function sums(el, t) {
 async function loadInvoices() {
   try { const d = await api('invoices'); INV = d.invoices; YEARS = d.years; sums($('#invSums'), d.totals); }
   catch (x) { $('#invGrid').innerHTML = `<p class="mbErr">${L(x.bg, x.en)}</p>`; return; }
-  if (!invYear) { const withInv = YEARS.filter(y => INV.some(v => v.year === y)); invYear = withInv.length ? withInv[withInv.length - 1] : YEARS[0]; }
-  const COL = ['var(--am)', 'var(--g2)', 'var(--pk)', 'var(--gr)', 'var(--cy)']; // 2026 orange, 2027 violet, 2028 pink, 2029 green, 2030 cyan
-  $('#invYears').innerHTML = YEARS.map((y, i) => `<button class="chip${y === invYear ? ' on' : ''}" data-y="${y}" style="--c:${COL[i % COL.length]}"><span class="sk">${y}</span></button>`).join('');
+  invYear = invYear || pickYear(INV, store.get('invYear'));
+  yearTabs($('#invYears'), invYear);
   renderInvGrid();
 }
-$('#invYears').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (!b) return; invYear = +b.dataset.y; $$('#invYears .chip').forEach(c => c.classList.toggle('on', c === b)); renderInvGrid(); });
-function renderInvGrid() {
-  /* one tile per invoice; free slots follow the member's billing period (month, quarter or half-year) */
-  const cells = [], n = +(ME && ME.period) || 1, at = m => INV.find(x => x.year === invYear && m >= x.month && m < x.month + nOf(x));
-  for (let m = 1; m <= 12; m++) {
-    const v = at(m);
-    if (v) { if (v.month === m) cells.push({ m, v }); continue; }
-    if (n > 1 && (m - 1) % n === 0 && ![...Array(n).keys()].some(k => at(m + k))) { cells.push({ m, free: { month: m, months: n, year: invYear } }); m += n - 1; continue; }
-    cells.push({ m, free: { month: m, months: 1, year: invYear } });
-  }
-  $('#invGrid').innerHTML = cells.map(({ v, free }) => {
-    const cap = `<div class="mbInvCap">${perL(v || free)}${v ? `<span>${money(v.amount)}</span>` : ''}</div>`;
-    return v ? `<a class="mbInv has${v.paid ? ' paid' : ''}" href="${fileUrl('invoice', { id: v.id })}" target="_blank" rel="noopener" title="${esc(v.name)}"><div class="mbThumb"><canvas data-u="${fileUrl('invoice', { id: v.id })}"></canvas>${v.paid ? `<em>${L('Платена', 'Paid')}</em>` : ''}</div>${cap}</a>`
-      : `<div class="mbInv"><div class="mbThumb empty"></div>${cap}</div>`;
-  }).join('');
-  $$('#invGrid canvas[data-u]').forEach(c => thumb(c, c.dataset.u));
-}
+$('#invYears').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (!b) return; invYear = +b.dataset.y; store.set('invYear', invYear); $$('#invYears .chip').forEach(c => c.classList.toggle('on', c === b)); renderInvGrid(); });
+function renderInvGrid() { drawTiles($('#invGrid'), INV, invYear, false); }
 
 /* ---------- TechCare (member) ---------- */
 const tkForm = $('#ticketForm');
@@ -204,44 +240,63 @@ tkForm.addEventListener('submit', async e => {
 async function loadOrgs() { const d = await api('orgs'); ORGS = d.orgs; }
 const orgOpts = (sel, first) => `<option value="">${first}</option>` + ORGS.map(o => `<option value="${o.id}"${o.id === sel ? ' selected' : ''}>${esc(o.name)}</option>`).join('');
 
+let UP_INV = [], UP_ORG = '';
 function fillUpload() {
   const f = $('#uploadForm'), keep = f.org.value;
   f.org.innerHTML = orgOpts(keep, RN.lang === 'en' ? '— choose a member —' : '— изберете сдружител —');
-  const y = f.year.value;
+  const y = f.year.value || String(YEARS.includes(new Date().getFullYear()) ? new Date().getFullYear() : '');
   f.year.innerHTML = `<option value="">—</option>` + YEARS.map(v => `<option${String(v) === y ? ' selected' : ''}>${v}</option>`).join('');
-  upFee();
+  upRefresh();
 }
 const upPeriod = () => { const o = ORGS.find(x => x.id === $('#uploadForm').org.value); return o ? (+o.period || 1) : 1; };
-function fillMonths() {
-  const f = $('#uploadForm'), n = upPeriod(), m = f.month.value, en = RN.lang === 'en';
-  f.months.value = n;
-  $('#upMonthLbl').innerHTML = n === 1 ? L('Месец', 'Month') : n === 3 ? L('Тримесечие', 'Quarter') : L('Шестмесечие', 'Half-year');
-  f.month.innerHTML = `<option value="">—</option>` + periodChoices(n).map(c => `<option value="${c.m}"${String(c.m) === m ? ' selected' : ''}>${en ? c.t[1] : c.t[0]}</option>`).join('');
+const upChecked = () => $$('#upMonths input:checked').map(i => +i.value).sort((a, b) => a - b);
+/* months of the chosen year that already have an invoice */
+function upTaken(year) { const t = new Set(); UP_INV.filter(v => v.year === year).forEach(v => { for (let k = 0; k < nOf(v); k++) t.add(v.month + k); }); return t; }
+async function upRefresh() {
+  const org = $('#uploadForm').org.value, changed = org !== UP_ORG;
+  if (changed) { UP_ORG = org; UP_INV = []; if (org) { try { UP_INV = (await api('invoices', { get: { org } })).invoices; } catch (x) { UP_INV = []; } } }
+  drawMonths(changed);
+}
+/* preset: tick the next period after the months invoiced so far (3, 6 or 12 boxes); the operator may change it */
+function drawMonths(preset) {
+  const f = $('#uploadForm'), year = +f.year.value, t = year ? upTaken(year) : new Set(), n = upPeriod(), en = RN.lang === 'en';
+  let sel = new Set(upChecked());
+  if (preset) {
+    sel = new Set();
+    if (year && f.org.value) { const start = Math.max(0, ...t) + 1; for (let m = start; m < start + n && m <= 12; m++) if (!t.has(m)) sel.add(m); }
+  }
+  $('#upMonths').innerHTML = MONTHS.map((mm, i) => { const m = i + 1, dis = t.has(m);
+    return `<label class="mbMon${dis ? ' taken' : ''}"><input type="checkbox" value="${m}"${sel.has(m) && !dis ? ' checked' : ''}${dis || !year || !f.org.value ? ' disabled' : ''}><span>${en ? mm[1] : mm[0]}</span>${dis ? `<small>${L('фактуриран', 'invoiced')}</small>` : ''}</label>`; }).join('');
+  upFee();
 }
 function upFee() {
-  fillMonths();
-  const o = ORGS.find(x => x.id === $('#uploadForm').org.value), n = upPeriod();
-  const per = o ? L(`Фактуриране: <b>${PERIODS[n][0].toLowerCase()}</b>. `, `Billing: <b>${PERIODS[n][1].toLowerCase()}</b>. `) : '';
-  $('#upFee').innerHTML = o && !(o.fee > 0) ? `<span class="mbWarn">${L('За този сдружител не е зададена месечна вноска — задайте я в „Данни за сдружителите“.', 'No monthly fee is set for this member — set it in “Member data”.')}</span>`
-    : !o ? '' : n === 1 ? per + L(`Месечна вноска: <b>${money(o.fee)}</b> — тя ще бъде сумата по фактурата (може да се поправи в „Баланс“).`, `Monthly fee: <b>${money(o.fee)}</b> — it becomes the invoice amount (can be corrected in “Balance”).`)
-    : per + L(`Сума по фактурата: ${money(o.fee)} × ${n} месеца = <b>${money(o.fee * n)}</b> (може да се поправи в „Баланс“).`, `Invoice amount: ${money(o.fee)} × ${n} months = <b>${money(o.fee * n)}</b> (can be corrected in “Balance”).`);
+  const f = $('#uploadForm'), o = ORGS.find(x => x.id === f.org.value), n = upPeriod(), c = upChecked().length;
+  if (!o) { $('#upFee').innerHTML = L('Изберете сдружител и година — месеците на следващия период ще се отбележат сами.', 'Choose a member and a year — the months of the next period are ticked for you.'); return; }
+  if (!(o.fee > 0)) { $('#upFee').innerHTML = `<span class="mbWarn">${L('За този сдружител не е зададена месечна вноска — задайте я в „Данни за сдружителите“.', 'No monthly fee is set for this member — set it in “Member data”.')}</span>`; return; }
+  const per = L(`Фактуриране: <b>${PERIODS[n][0].toLowerCase()}</b>. `, `Billing: <b>${PERIODS[n][1].toLowerCase()}</b>. `);
+  $('#upFee').innerHTML = per + (!c ? L('Не е отбелязан нито един месец.', 'No month is ticked.')
+    : c === 1 ? L(`Сума по фактурата: <b>${money(o.fee)}</b> (може да се поправи в „Баланс“).`, `Invoice amount: <b>${money(o.fee)}</b> (can be corrected in “Balance”).`)
+    : L(`Сума по фактурата: ${money(o.fee)} × ${c} месеца = <b>${money(o.fee * c)}</b> (може да се поправи в „Баланс“).`, `Invoice amount: ${money(o.fee)} × ${c} months = <b>${money(o.fee * c)}</b> (can be corrected in “Balance”).`));
 }
-$('#uploadForm').org.addEventListener('change', upFee);
+$('#uploadForm').org.addEventListener('change', upRefresh);
+$('#uploadForm').year.addEventListener('change', () => drawMonths(true));
+$('#upMonths').addEventListener('change', upFee);
 $('#uploadForm').addEventListener('submit', async e => {
-  e.preventDefault(); const f = e.target, btn = f.querySelector('button'), file = f.file.files[0];
+  e.preventDefault(); const f = e.target, btn = f.querySelector('button[type=submit]'), file = f.file.files[0], ms = upChecked();
   const miss = [];
   if (!f.org.value) miss.push(['сдружител', 'member organisation']);
   if (!f.year.value) miss.push(['година', 'year']);
-  if (!f.month.value) miss.push(upPeriod() === 1 ? ['месец', 'month'] : upPeriod() === 3 ? ['тримесечие', 'quarter'] : ['шестмесечие', 'half-year']);
+  if (!ms.length) miss.push(['период (поне един месец)', 'period (at least one month)']);
   if (!file) miss.push(['файл с фактурата', 'invoice file']);
   if (miss.length) return msg(f, { bg: 'Не сте избрали: ' + miss.map(m => m[0]).join(', ') + '.', en: 'Not selected: ' + miss.map(m => m[1]).join(', ') + '.' });
+  if (ms[ms.length - 1] - ms[0] + 1 !== ms.length) return msg(f, { bg: 'Отбелязаните месеци трябва да са поредни (например април, май и юни).', en: 'The ticked months must be consecutive (for example April, May and June).' });
   if (!/\.pdf$/i.test(file.name)) return msg(f, { bg: 'Файлът трябва да е PDF.', en: 'The file must be a PDF.' });
   if (file.size > 20 * 1048576) return msg(f, { bg: 'Файлът е по-голям от 20 MB.', en: 'The file is larger than 20 MB.' });
-  const fd = new FormData(f);
+  const fd = new FormData(); fd.append('org', f.org.value); fd.append('year', f.year.value); fd.append('month', ms[0]); fd.append('months', ms.length); fd.append('file', file);
   busy(btn, true);
-  try { await api('invoice_add', { body: fd }); const o = ORGS.find(x => x.id === f.org.value), v = { month: +f.month.value, months: +f.months.value, year: f.year.value };
+  try { await api('invoice_add', { body: fd }); const o = ORGS.find(x => x.id === f.org.value), v = { month: ms[0], months: ms.length, year: f.year.value };
     msg(f, null, [`Фактурата за ${perLabel(v, false).toLowerCase()} е запазена за ${esc(o ? o.name : '')}.`, `The invoice for ${perLabel(v, true)} is saved for ${esc(o ? o.name : '')}.`]);
-    f.file.value = ''; loadOrgs(); }
+    f.file.value = ''; UP_ORG = ''; await upRefresh(); loadOrgs(); ALL = null; }
   catch (x) { msg(f, x); }
   busy(btn, false);
 });
@@ -253,7 +308,7 @@ function renderOrgs() {
 }
 function drawOrgs() {
   const t = $('#orgTable');
-  t.innerHTML = `<thead><tr><th>${L('Сдружител', 'Member organisation')}</th><th>${L('Вноска, €', 'Fee, €')}</th><th>${L('Фактуриране', 'Billing')}</th><th>${L('Представител', 'Representative')}</th><th>${L('Имейл', 'E-mail')}</th><th>${L('Нова парола', 'New password')}</th><th>${L('Дължими', 'Outstanding')}</th><th></th></tr></thead><tbody>` +
+  t.innerHTML = `<thead><tr><th>${L('Сдружител', 'Member organisation')}</th><th>${L('Вноска, €', 'Fee, €')}</th><th>${L('Фактуриране', 'Billing')}</th><th>${L('Представител', 'Representative')}</th><th>${L('Имейл', 'E-mail')}</th><th>${L('Нова парола', 'New password')}</th><th>${L('Дължими', 'Outstanding')}</th><th></th><th></th></tr></thead><tbody>` +
     ORG_ROWS.map((o, i) => `<tr data-i="${i}" class="${o.dirty ? 'dirty' : ''}">
       <td><input data-k="name" value="${esc(o.name)}" placeholder="${RN.lang === 'en' ? 'Name' : 'Име'}"></td>
       <td><input data-k="fee" type="number" min="0" step="500" value="${o.fee}" class="num${feeOk(o.fee) ? '' : ' bad'}"></td>
@@ -262,6 +317,7 @@ function drawOrgs() {
       <td><input data-k="rep_email" type="email" value="${esc(o.rep_email)}"></td>
       <td><input data-k="pass" type="text" value="${esc(o.pass)}" placeholder="${o.has_pass ? '••••••' : ''}" autocomplete="off"></td>
       <td class="num">${o.id ? money(o.due || 0) : '—'}</td>
+      <td><button class="mbMore${o.details && (o.details.bulstat || o.details.iban) ? ' has' : ''}" type="button" data-det="${i}"${o.id ? '' : ' disabled'} title="${o.id ? (RN.lang === 'en' ? 'BULSTAT, address, bank account, finance contacts' : 'БУЛСТАТ, адрес, банкова сметка, лица за финансова отчетност') : (RN.lang === 'en' ? 'Save the new member first' : 'Първо запазете новия сдружител')}">${L('Данни', 'Details')} ▸</button></td>
       <td><button class="mbX" type="button" data-del="${i}" title="${RN.lang === 'en' ? 'Delete' : 'Изтрий'}">✕</button></td></tr>`).join('') + '</tbody>';
 }
 const feeOk = v => /^\d+$/.test(String(v).trim()) && +v % 500 === 0;
@@ -269,6 +325,7 @@ $('#orgTable').addEventListener('input', e => { const inp = e.target.closest('in
   if (inp.dataset.k === 'fee') inp.classList.toggle('bad', !feeOk(inp.value)); });
 $('#orgAdd').addEventListener('click', () => { ORG_ROWS.unshift({ id: '', name: '', fee: 0, period: 1, rep_name: '', rep_email: '', pass: '', has_pass: false, due: 0, dirty: true }); drawOrgs(); $('#orgTable tbody input').focus(); });
 $('#orgTable').addEventListener('click', async e => {
+  const det = e.target.closest('[data-det]'); if (det) { openOrgDlg(ORG_ROWS[+det.dataset.det]); return; }
   const b = e.target.closest('[data-del]'); if (!b) return; const r = ORG_ROWS[+b.dataset.del];
   if (!r.id) { ORG_ROWS.splice(+b.dataset.del, 1); drawOrgs(); return; }
   if (!confirm(RN.lang === 'en' ? `Delete “${r.name}” together with all of its invoices? This cannot be undone.` : `Да изтрия ли „${r.name}“ заедно с всичките му фактури? Това не може да се отмени.`)) return;
@@ -293,49 +350,75 @@ $('#orgSave').addEventListener('click', async e => {
   busy(btn, false);
 });
 
-/* ---------- operator: balance ---------- */
-let BAL = [];
-async function loadBalance() {
-  const sel = $('#balOrg'), keep = sel.value;
-  sel.innerHTML = orgOpts(keep, RN.lang === 'en' ? '— choose a member —' : '— изберете сдружител —');
-  if (!sel.value) { $('#balTable').innerHTML = ''; $('#balSums').innerHTML = ''; $('#balSave').hidden = true; return; }
-  try { const d = await api('invoices', { get: { org: sel.value } }); BAL = d.invoices.map(v => ({ ...v })); sums($('#balSums'), d.totals); drawBalance(); }
-  catch (x) { flash($('#balErr'), x); }
+/* extra data of a member, edited in a dialog */
+let DLG_ROW = null;
+function openOrgDlg(r) {
+  if (!r || !r.id) return;
+  DLG_ROW = r; const f = $('#orgDlgForm'); msg(f);
+  $('#orgDlgTitle').textContent = r.name;
+  f.phone.value = r.rep_phone || ''; fillDetails(f, r.details || {});
+  $('#orgDlg').showModal();
 }
-$('#balOrg').addEventListener('change', () => { flash($('#balErr')); flash($('#balOk')); loadBalance(); });
-function drawBalance() {
-  $('#balSave').hidden = !BAL.length;
-  if (!BAL.length) { $('#balTable').innerHTML = `<tbody><tr><td class="mbEmpty">${L('Няма качени фактури за този сдружител.', 'No invoices uploaded for this member.')}</td></tr></tbody>`; return; }
-  $('#balTable').innerHTML = `<thead><tr><th>${L('Период', 'Period')}</th><th>${L('Сума, €', 'Amount, €')}</th><th>${L('Фактура', 'Invoice')}</th><th>${L('Платена', 'Paid')}</th><th></th></tr></thead><tbody>` +
-    BAL.map((v, i) => `<tr data-i="${i}" class="${v.paid ? 'paid' : ''}"><td>${perL(v)}</td>
-      <td><input data-k="amount" type="number" min="0" step="0.01" value="${v.amount}" class="num"></td>
-      <td><a class="mbMini" href="${fileUrl('invoice', { id: v.id })}" target="_blank" rel="noopener" title="${esc(v.name)}"><canvas data-u="${fileUrl('invoice', { id: v.id })}"></canvas></a></td>
-      <td><label class="mbCheck"><input data-k="paid" type="checkbox"${v.paid ? ' checked' : ''}><span></span></label></td>
-      <td><button class="mbX" type="button" data-del="${i}" title="${RN.lang === 'en' ? 'Delete' : 'Изтрий'}">✕</button></td></tr>`).join('') + '</tbody>';
-  $$('#balTable canvas[data-u]').forEach(c => thumb(c, c.dataset.u));
-}
-$('#balTable').addEventListener('input', e => { const inp = e.target.closest('input'); if (!inp) return; const tr = inp.closest('tr'), v = BAL[+tr.dataset.i];
-  if (inp.dataset.k === 'paid') { v.paid = inp.checked; tr.classList.toggle('paid', v.paid); } else v.amount = inp.value; tr.classList.add('dirty'); });
-$('#balTable').addEventListener('click', async e => {
-  const b = e.target.closest('[data-del]'); if (!b) return; const v = BAL[+b.dataset.del];
-  if (!confirm(RN.lang === 'en' ? `Delete the invoice for ${perLabel(v, true)}? This cannot be undone.` : `Да изтрия ли фактурата за ${perLabel(v, false).toLowerCase()}? Това не може да се отмени.`)) return;
-  try { await api('invoice_delete', { json: { id: v.id } }); flash($('#balOk'), null, ['Фактурата е изтрита.', 'Invoice deleted.']); await loadOrgs(); loadBalance(); }
-  catch (x) { flash($('#balErr'), x); }
-});
-$('#balSave').addEventListener('click', async e => {
-  const btn = e.currentTarget; flash($('#balErr')); flash($('#balOk'));
-  if (BAL.some(v => v.amount === '' || isNaN(v.amount) || v.amount < 0)) return flash($('#balErr'), { bg: 'Сумите трябва да са числа (0 или повече).', en: 'Amounts must be numbers (0 or more).' });
-  busy(btn, true);
-  try { await api('balance_update', { json: { rows: BAL.map(v => ({ id: v.id, paid: v.paid, amount: v.amount })) } }); await loadOrgs(); await loadBalance(); flash($('#balOk'), null, ['Данните са актуализирани.', 'The data has been updated.']); }
-  catch (x) { flash($('#balErr'), x); }
+$('#orgDlg').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === $('#orgDlg')) $('#orgDlg').close(); });
+$('#orgDlgForm').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, btn = f.querySelector('button[type=submit]'), r = DLG_ROW; msg(f); busy(btn, true);
+  try {
+    const details = readDetails(f), phone = f.phone.value.trim();
+    await api('org_details', { json: { id: r.id, phone, details } });
+    await loadOrgs(); const fresh = ORGS.find(o => o.id === r.id);
+    if (fresh) { r.details = fresh.details; r.rep_phone = fresh.rep_phone; }
+    drawOrgs(); $('#orgDlg').close();
+    flash($('#orgErr')); flash($('#orgOk'), null, [`Данните на „${esc(r.name)}“ са запазени.`, `The details of “${esc(r.name)}” have been saved.`]);
+  } catch (x) { msg(f, x); }
   busy(btn, false);
 });
 
+/* ---------- operator: balance by member (the same tiles as the member sees, with a "paid" tick) ---------- */
+let BAL = [], balYear = null;
+async function loadBalance() {
+  const sel = $('#balOrg'), keep = sel.value || store.get('balOrg') || '';
+  sel.innerHTML = orgOpts(keep, RN.lang === 'en' ? '— choose a member —' : '— изберете сдружител —');
+  if (!sel.value) { BAL = []; $('#balGrid').innerHTML = ''; $('#balSums').innerHTML = ''; $('#balYearsOne').innerHTML = ''; return; }
+  store.set('balOrg', sel.value);
+  try { const d = await api('invoices', { get: { org: sel.value } }); BAL = d.invoices; sums($('#balSums'), d.totals); }
+  catch (x) { flash($('#balErr'), x); return; }
+  balYear = balYear || pickYear(BAL, store.get('balYear'));
+  yearTabs($('#balYearsOne'), balYear);
+  drawBalance();
+}
+function drawBalance() { drawTiles($('#balGrid'), BAL, balYear, true); }
+$('#balOrg').addEventListener('change', () => { flash($('#balErr')); flash($('#balOk')); loadBalance(); });
+$('#balYearsOne').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (!b) return; balYear = +b.dataset.y; store.set('balYear', balYear); $$('#balYearsOne .chip').forEach(c => c.classList.toggle('on', c === b)); drawBalance(); });
+async function balChanged() { ALL = null; await loadBalance(); loadOrgs(); }
+/* the tick is saved at once and the sums above follow */
+$('#balGrid').addEventListener('change', async e => {
+  const c = e.target.closest('[data-paid]'); if (!c) return; flash($('#balErr')); flash($('#balOk'));
+  c.disabled = true;
+  try { await api('balance_update', { json: { rows: [{ id: c.dataset.paid, paid: c.checked }] } }); await balChanged(); }
+  catch (x) { c.checked = !c.checked; c.disabled = false; flash($('#balErr'), x); }
+});
+$('#balGrid').addEventListener('click', async e => {
+  const a = e.target.closest('[data-amt]'), d = e.target.closest('[data-del]');
+  if (!a && !d) return; flash($('#balErr')); flash($('#balOk'));
+  const v = BAL.find(x => x.id === (a || d).dataset[a ? 'amt' : 'del']); if (!v) return;
+  if (a) {
+    const ans = prompt(RN.lang === 'en' ? `Amount in euros for ${perLabel(v, true)}:` : `Сума в евро за ${perLabel(v, false).toLowerCase()}:`, String(v.amount));
+    if (ans === null) return;
+    const val = +String(ans).replace(',', '.').replace(/\s/g, '');
+    if (!isFinite(val) || val < 0 || String(ans).trim() === '') return flash($('#balErr'), { bg: 'Сумата трябва да е число (0 или повече).', en: 'The amount must be a number (0 or more).' });
+    try { await api('balance_update', { json: { rows: [{ id: v.id, paid: v.paid, amount: Math.round(val * 100) / 100 }] } }); await balChanged(); flash($('#balOk'), null, ['Сумата е поправена.', 'The amount has been corrected.']); }
+    catch (x) { flash($('#balErr'), x); }
+    return;
+  }
+  if (!confirm(RN.lang === 'en' ? `Delete the invoice for ${perLabel(v, true)}? This cannot be undone.` : `Да изтрия ли фактурата за ${perLabel(v, false).toLowerCase()}? Това не може да се отмени.`)) return;
+  try { await api('invoice_delete', { json: { id: v.id } }); await balChanged(); flash($('#balOk'), null, ['Фактурата е изтрита.', 'Invoice deleted.']); }
+  catch (x) { flash($('#balErr'), x); }
+});
+
 /* ---------- operator: summary balance, all members by year ---------- */
-let balMode = 'one', ALL = null, allYear = null;
-const YCOL = ['var(--am)', 'var(--g2)', 'var(--pk)', 'var(--gr)', 'var(--cy)'];
+let balMode = store.get('balMode') === 'all' ? 'all' : 'one', ALL = null, allYear = +store.get('allYear') || null;
 function setBalMode(m) {
-  balMode = m;
+  balMode = m; store.set('balMode', m);
   $$('#balModes .chip').forEach(c => c.classList.toggle('on', c.dataset.mode === m));
   $('#balOne').hidden = m !== 'one'; $('#balAll').hidden = m !== 'all';
   if (m === 'all') loadAll(); else loadBalance();
@@ -347,7 +430,7 @@ async function loadAll() {
   $('#balYears').innerHTML = ALL.years.map((y, i) => `<button class="chip${y === allYear ? ' on' : ''}" data-y="${y}" style="--c:${YCOL[i % YCOL.length]}"><span class="sk">${y}</span></button>`).join('');
   drawAll();
 }
-$('#balYears').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (!b) return; allYear = +b.dataset.y; $$('#balYears .chip').forEach(c => c.classList.toggle('on', c === b)); drawAll(); });
+$('#balYears').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (!b) return; allYear = +b.dataset.y; store.set('allYear', allYear); $$('#balYears .chip').forEach(c => c.classList.toggle('on', c === b)); drawAll(); });
 function drawAll() {
   const en = RN.lang === 'en', inv = ALL.invoices.filter(v => v.year === allYear);
   const num = n => (Math.round(n * 100) / 100).toLocaleString(en ? 'en-GB' : 'bg-BG', { maximumFractionDigits: 2 });
@@ -360,7 +443,7 @@ function drawAll() {
       if (v.month !== m) continue;                     /* covered by a quarter / half-year cell to the left */
       const n = Math.min(nOf(v), 13 - m);
       if (v.paid) paid += +v.amount; else due += +v.amount;
-      cells += `<td class="mbC ${v.paid ? 'paid' : 'due'}"${n > 1 ? ` colspan="${n}" style="--n:${n}"` : ''}><a href="${fileUrl('invoice', { id: v.id })}" target="_blank" rel="noopener" title="${esc(perLabel(v, en))} · ${v.paid ? (en ? 'paid' : 'платена') : (en ? 'unpaid' : 'неплатена')}">${num(v.amount)}</a></td>`;
+      cells += `<td class="mbC ${v.paid ? 'paid' : 'due'}"${n > 1 ? ` colspan="${n}" style="--n:${n}"` : ''}><a href="${fileUrl('invoice', { id: v.id })}" title="${esc(perLabel(v, en))} · ${v.paid ? (en ? 'paid' : 'платена') : (en ? 'unpaid' : 'неплатена')}">${num(v.amount)}</a></td>`;
     }
     tPaid += paid; tDue += due;
     return `<tr><th scope="row"><a href="#balance" data-org="${o.id}">${esc(o.name)}</a></th>${cells}<td class="mbT first mbTP${paid ? '' : ' zero'}">${money(paid)}</td><td class="mbT mbTD${due > 0 ? ' due' : ' zero'}">${money(due)}</td></tr>`;
@@ -369,7 +452,7 @@ function drawAll() {
     <tbody>${rows}</tbody>
     <tfoot><tr><th scope="row">${L(`Общо за ${allYear}`, `Total for ${allYear}`)}</th><td colspan="12"></td><td class="mbT first mbTP">${money(tPaid)}</td><td class="mbT mbTD${tDue > 0 ? ' due' : ''}">${money(tDue)}</td></tr></tfoot>`;
 }
-$('#balAllTable').addEventListener('click', e => { const a = e.target.closest('[data-org]'); if (!a) return; e.preventDefault(); $('#balOrg').innerHTML = orgOpts(a.dataset.org, ''); $('#balOrg').value = a.dataset.org; setBalMode('one'); });
+$('#balAllTable').addEventListener('click', e => { const a = e.target.closest('[data-org]'); if (!a) return; e.preventDefault(); $('#balOrg').innerHTML = orgOpts(a.dataset.org, ''); $('#balOrg').value = a.dataset.org; balYear = allYear; setBalMode('one'); });
 
 /* ---------- operator: TechCare requests ---------- */
 async function loadTickets() {

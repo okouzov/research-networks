@@ -13,22 +13,56 @@ if ($post && empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH']
 
 function profile_of(array $db, array $w): array {
   if ($w['kind'] === 'op') {
-    foreach ($db['users'] as $u) if ($u['id'] === $w['id']) return ['kind' => 'op', 'name' => $u['name'], 'email' => $u['email'], 'photo' => (bool)$u['photo'], 'org' => null];
+    foreach ($db['users'] as $u) if ($u['id'] === $w['id']) return ['kind' => 'op', 'name' => $u['name'], 'email' => $u['email'], 'phone' => $u['phone'] ?? '', 'photo' => (bool)$u['photo'], 'org' => null];
   } else {
     $i = org_index($db, $w['id']);
-    if ($i !== null) { $o = $db['orgs'][$i]; return ['kind' => 'member', 'name' => $o['rep']['name'], 'email' => $o['rep']['email'], 'photo' => (bool)$o['rep']['photo'], 'org' => $o['name'], 'fee' => $o['fee'], 'period' => (int)($o['period'] ?? 1) ?: 1]; }
+    if ($i !== null) { $o = $db['orgs'][$i]; return ['kind' => 'member', 'name' => $o['rep']['name'], 'email' => $o['rep']['email'], 'photo' => (bool)$o['rep']['photo'], 'phone' => $o['rep']['phone'] ?? '', 'org' => $o['name'], 'fee' => $o['fee'], 'period' => (int)($o['period'] ?? 1) ?: 1, 'details' => org_details($o)]; }
   }
   return [];
 }
 /* an invoice covers $months calendar months from $month (1 = month, 3 = quarter, 6 = half-year); older invoices have no 'months' and cover one month */
 function inv_months(array $v): int { return (int)($v['months'] ?? 1) ?: 1; }
 function inv_covers(array $v): array { return range($v['month'], $v['month'] + inv_months($v) - 1); }
-const NRN_PERIOD_NAMES = [1 => ['месечно', 'monthly'], 3 => ['тримесечно', 'quarterly'], 6 => ['шестмесечно', 'half-yearly']];
+const NRN_PERIOD_NAMES = [1 => ['месечно', 'monthly'], 3 => ['тримесечно', 'quarterly'], 6 => ['шестмесечно', 'half-yearly'], 12 => ['годишно', 'yearly']];
 const NRN_MONTHS_BG = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
 const NRN_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function inv_label(array $v, string $lang): string {
   $m = $lang === 'bg' ? NRN_MONTHS_BG : NRN_MONTHS_EN; $n = inv_months($v);
   return $n === 1 ? $m[$v['month'] - 1] . ' ' . $v['year'] : $m[$v['month'] - 1] . ' – ' . $m[$v['month'] + $n - 2] . ' ' . $v['year'];
+}
+/* organisation data kept with each member: BULSTAT, address, manager (МОЛ), IBAN, finance contacts */
+function org_details(array $o): array {
+  $d = $o['details'] ?? [];
+  return ['bulstat' => $d['bulstat'] ?? '', 'address' => $d['address'] ?? '', 'mol' => $d['mol'] ?? '', 'iban' => $d['iban'] ?? '', 'finance' => $d['finance'] ?? []];
+}
+function iban_ok(string $iban): bool {
+  if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $iban)) return false;
+  $r = substr($iban, 4) . substr($iban, 0, 4); $n = '';
+  foreach (str_split($r) as $c) $n .= ctype_alpha($c) ? (string)(ord($c) - 55) : $c;
+  $m = 0; foreach (str_split($n) as $c) $m = ($m * 10 + (int)$c) % 97;
+  return $m === 1;
+}
+function details_in($raw): array {
+  if (is_string($raw)) $raw = json_decode($raw, true);
+  if (!is_array($raw)) fail('Невалидни данни за организацията.', 'Invalid organisation data.');
+  $t = fn($k, $n) => mb_substr(trim((string)($raw[$k] ?? '')), 0, $n);
+  $bulstat = strtoupper(preg_replace('/\s+/', '', $t('bulstat', 20)));
+  if ($bulstat !== '' && !preg_match('/^(BG)?(\d{9}|\d{13})$/', $bulstat)) fail('БУЛСТАТ/ЕИК трябва да е 9 или 13 цифри (по желание с „BG“ отпред).', 'BULSTAT/UIC must be 9 or 13 digits (optionally prefixed with “BG”).');
+  $iban = strtoupper(preg_replace('/\s+/', '', $t('iban', 50)));
+  if ($iban !== '' && !iban_ok($iban)) fail('Банковата сметка (IBAN) не е валидна — проверете я отново.', 'The bank account (IBAN) is not valid — please check it.');
+  $fin = [];
+  foreach (array_slice(is_array($raw['finance'] ?? null) ? $raw['finance'] : [], 0, 6) as $f) {
+    $n = mb_substr(trim((string)($f['name'] ?? '')), 0, 120); $e = mb_substr(trim((string)($f['email'] ?? '')), 0, 160);
+    if ($n === '' && $e === '') continue;
+    if ($e !== '' && !filter_var($e, FILTER_VALIDATE_EMAIL)) fail('Имейлът „' . $e . '“ на лице за финансовата отчетност не е валиден.', 'The e-mail “' . $e . '” of a finance contact is not valid.');
+    $fin[] = ['name' => $n, 'email' => $e];
+  }
+  return ['bulstat' => $bulstat, 'address' => $t('address', 300), 'mol' => $t('mol', 120), 'iban' => $iban, 'finance' => $fin];
+}
+function phone_in($v): string {
+  $p = mb_substr(trim((string)$v), 0, 40);
+  if ($p !== '' && !preg_match('/^[+0-9 ()\/-]{5,40}$/', $p)) fail('Телефонът може да съдържа само цифри, интервали и знаците + ( ) - /.', 'The phone may contain only digits, spaces and + ( ) - /.');
+  return $p;
 }
 function inv_public(array $v): array { return ['id' => $v['id'], 'org' => $v['org'], 'year' => $v['year'], 'month' => $v['month'], 'months' => inv_months($v), 'amount' => $v['amount'], 'paid' => $v['paid'], 'name' => $v['name']]; }
 function invoices_for(array $db, string $org): array {
@@ -69,7 +103,7 @@ case 'me':
 /* ---------- own profile ---------- */
 case 'profile':
   $w = need_login(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
-  $name = mb_substr(trim($in['name'] ?? ''), 0, 120);
+  $name = mb_substr(trim($in['name'] ?? ''), 0, 120); $phone = phone_in($in['phone'] ?? '');
   $photo = $_FILES['photo'] ?? null; $photoRel = null;
   if ($photo && $photo['error'] !== UPLOAD_ERR_NO_FILE) {
     upload_error($photo, NRN_PHOTO_MAX, 'снимката', 'photo');
@@ -78,12 +112,27 @@ case 'profile':
     $photoRel = 'photos/' . $w['id'] . '-' . id() . '.' . $ext;
     move_uploaded_file($photo['tmp_name'], storage_dir() . '/' . $photoRel);
   }
-  $p = with_db(function (&$db) use ($w, $name, $photoRel) {
-    if ($w['kind'] === 'op') { foreach ($db['users'] as &$u) if ($u['id'] === $w['id']) { $u['name'] = $name; if ($photoRel) { del_file($u['photo'] ?? ''); $u['photo'] = $photoRel; } } unset($u); }
-    else { $i = org_index($db, $w['id']); $db['orgs'][$i]['rep']['name'] = $name; if ($photoRel) { del_file($db['orgs'][$i]['rep']['photo'] ?? ''); $db['orgs'][$i]['rep']['photo'] = $photoRel; } }
+  $p = with_db(function (&$db) use ($w, $name, $phone, $photoRel) {
+    if ($w['kind'] === 'op') { foreach ($db['users'] as &$u) if ($u['id'] === $w['id']) { $u['name'] = $name; $u['phone'] = $phone; if ($photoRel) { del_file($u['photo'] ?? ''); $u['photo'] = $photoRel; } } unset($u); }
+    else { $i = org_index($db, $w['id']); $db['orgs'][$i]['rep']['name'] = $name; $db['orgs'][$i]['rep']['phone'] = $phone; if ($photoRel) { del_file($db['orgs'][$i]['rep']['photo'] ?? ''); $db['orgs'][$i]['rep']['photo'] = $photoRel; } }
     return profile_of($db, $w);
   });
   out(['ok' => true, 'me' => $p]);
+
+case 'my_org':
+  /* a member saves the data of its own organisation */
+  $w = need_login(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  if ($w['kind'] !== 'member') fail('Нямате достъп до тази функция.', 'You do not have access to this function.', 403);
+  $d = details_in($in['details'] ?? null);
+  $p = with_db(function (&$db) use ($w, $d) { $i = org_index($db, $w['id']); $db['orgs'][$i]['details'] = $d; return profile_of($db, $w); });
+  out(['ok' => true, 'me' => $p]);
+
+case 'org_details':
+  /* operators edit the organisation data of any member */
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = $in['id'] ?? ''; $d = details_in($in['details'] ?? null); $phone = phone_in($in['phone'] ?? '');
+  with_db(function (&$db) use ($id, $d, $phone) { $i = org_index($db, $id); if ($i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.'); $db['orgs'][$i]['details'] = $d; $db['orgs'][$i]['rep']['phone'] = $phone; });
+  out(['ok' => true]);
 
 case 'password':
   $w = need_login(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
@@ -109,20 +158,18 @@ case 'invoice_add':
   $miss = [];
   if ($org === '') $miss[] = ['сдружител', 'member organisation'];
   if (!$year) $miss[] = ['година', 'year'];
-  if (!$month) $miss[] = [$months > 1 ? 'период' : 'месец', $months > 1 ? 'period' : 'month'];
+  if (!$month) $miss[] = ['период (поне един месец)', 'period (at least one month)'];
   $f = $_FILES['file'] ?? null;
   if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) $miss[] = ['файл с фактурата', 'invoice file'];
   if ($miss) fail('Не сте избрали: ' . implode(', ', array_column($miss, 0)) . '.', 'Not selected: ' . implode(', ', array_column($miss, 1)) . '.');
   if (!in_array($year, NRN_YEARS, true) || $month < 1 || $month > 12) fail('Невалидна година или месец.', 'Invalid year or month.');
-  if (!isset(NRN_PERIOD_NAMES[$months]) || ($month - 1) % $months !== 0) fail('Невалиден период на фактурата.', 'Invalid invoice period.');
+  if ($months < 1 || $month + $months - 1 > 12) fail('Невалиден период на фактурата.', 'Invalid invoice period.');
   upload_error($f, NRN_INVOICE_MAX, 'файлът', 'file');
   if (ext_of($f['name']) !== 'pdf' || !is_pdf($f['tmp_name'])) fail('Файлът трябва да е PDF.', 'The file must be a PDF.');
   $rel = 'invoices/' . id() . '.pdf';
   $res = with_db(function (&$db) use ($org, $year, $month, $months, $f, $rel) {
     $i = org_index($db, $org); if ($i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
     if ((int)$db['orgs'][$i]['fee'] <= 0) fail('За този сдружител не е зададена месечна вноска. Задайте я първо в „Данни за сдружителите“.', 'No monthly fee is set for this member. Set it first in “Member data”.');
-    $period = (int)($db['orgs'][$i]['period'] ?? 1) ?: 1;
-    if ($months !== $period) fail('Сдружителят се фактурира ' . NRN_PERIOD_NAMES[$period][0] . '. Презаредете страницата или сменете периода в „Данни за сдружителите“.', 'This member is billed ' . NRN_PERIOD_NAMES[$period][1] . '. Reload the page or change the period in “Member data”.');
     $want = range($month, $month + $months - 1);
     foreach ($db['invoices'] as $v) if ($v['org'] === $org && $v['year'] === $year && ($both = array_intersect($want, inv_covers($v)))) {
       $m = reset($both);
@@ -164,7 +211,7 @@ case 'balance_all':
 /* ---------- member organisations (operators) ---------- */
 case 'orgs':
   need_op(); $db = read_db();
-  $l = array_map(fn($o) => ['id' => $o['id'], 'name' => $o['name'], 'fee' => $o['fee'], 'period' => (int)($o['period'] ?? 1) ?: 1, 'rep_name' => $o['rep']['name'], 'rep_email' => $o['rep']['email'], 'has_pass' => (bool)$o['rep']['pass'],
+  $l = array_map(fn($o) => ['id' => $o['id'], 'name' => $o['name'], 'fee' => $o['fee'], 'period' => (int)($o['period'] ?? 1) ?: 1, 'details' => org_details($o), 'rep_phone' => $o['rep']['phone'] ?? '', 'rep_name' => $o['rep']['name'], 'rep_email' => $o['rep']['email'], 'has_pass' => (bool)$o['rep']['pass'],
     'due' => totals(invoices_for($db, $o['id']))['due']], $db['orgs']);
   usort($l, fn($x, $y) => strcoll($x['name'], $y['name']));
   out(['ok' => true, 'orgs' => $l, 'operators' => NRN_OPERATORS]);

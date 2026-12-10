@@ -62,6 +62,7 @@
               <div class="mbPhotoRow"><div class="mbAvatar big" id="profAvatar"></div>
                 <label class="btn mbFileBtn"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" hidden><span lang="bg">Смени снимката</span><span lang="en">Change photo</span></label></div>
               <label class="mbField"><span><span lang="bg">Име</span><span lang="en">Name</span></span><input type="text" name="name" maxlength="120"></label>
+              <label class="mbField"><span><span lang="bg">Телефон за връзка</span><span lang="en">Contact phone</span></span><input type="tel" name="phone" maxlength="40" autocomplete="tel"></label>
               <label class="mbField"><span><span lang="bg">Имейл</span><span lang="en">E-mail</span></span><input type="email" name="email" readonly></label>
               <label class="mbField" id="profOrgRow"><span><span lang="bg">Организация</span><span lang="en">Organisation</span></span><input type="text" name="org" readonly></label>
               <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
@@ -76,6 +77,23 @@
               <button class="btn pri" type="submit"><span lang="bg">Смени паролата</span><span lang="en">Change password</span></button>
             </form>
           </div>
+          <form class="card mbOrgCard" id="orgForm" novalidate data-member>
+            <h3><span lang="bg">Данни за организацията</span><span lang="en">Organisation details</span></h3>
+            <label class="mbField"><span><span lang="bg">Организация</span><span lang="en">Organisation</span></span><input type="text" name="org" readonly></label>
+            <div class="mbRow2">
+                <label class="mbField"><span><span lang="bg">БУЛСТАТ / ЕИК</span><span lang="en">BULSTAT / UIC</span></span><input type="text" name="bulstat" maxlength="20" inputmode="numeric"></label>
+                <label class="mbField"><span><span lang="bg">МОЛ</span><span lang="en">Legal representative (MOL)</span></span><input type="text" name="mol" maxlength="120"></label>
+              </div>
+              <label class="mbField"><span><span lang="bg">Адрес</span><span lang="en">Address</span></span><input type="text" name="address" maxlength="300"></label>
+              <label class="mbField"><span><span lang="bg">Банкова сметка (IBAN)</span><span lang="en">Bank account (IBAN)</span></span><input type="text" name="iban" maxlength="50" placeholder="BG00 XXXX 0000 0000 0000 00" autocomplete="off"></label>
+              <div class="mbFin">
+                <div class="mbFinHead"><b><span lang="bg">Лица за финансовата отчетност</span><span lang="en">Finance contacts</span></b>
+                  <button class="btn mbSmallBtn" type="button" data-fin-add>+ <span lang="bg">Добави лице</span><span lang="en">Add person</span></button></div>
+                <div class="mbFinList" id="profFin"></div>
+              </div>
+            <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
+            <button class="btn pri" type="submit"><span lang="bg">Запази данните</span><span lang="en">Save details</span></button>
+          </form>
         </div>
 
         <!-- invoices (member) -->
@@ -117,10 +135,11 @@
             <label class="mbField"><span><span lang="bg">Сдружител</span><span lang="en">Member organisation</span></span><select name="org" id="upOrg"></select></label>
             <div class="mbRow2">
               <label class="mbField"><span><span lang="bg">Година</span><span lang="en">Year</span></span><select name="year" id="upYear"></select></label>
-              <label class="mbField"><span id="upMonthLbl"><span lang="bg">Месец</span><span lang="en">Month</span></span><select name="month" id="upMonth"></select></label>
             </div>
+            <div class="mbField"><span><span lang="bg">Период</span><span lang="en">Period</span></span>
+              <div class="mbMonths" id="upMonths"></div></div>
             <label class="mbField"><span><span lang="bg">Файл с фактурата (PDF до 20 MB)</span><span lang="en">Invoice file (PDF up to 20 MB)</span></span><input type="file" name="file" accept="application/pdf,.pdf"></label>
-            <input type="hidden" name="months" value="1">
+            
             <p class="note mbSmall" id="upFee"></p>
             <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
             <button class="btn pri" type="submit"><span lang="bg">Запази</span><span lang="en">Save</span></button>
@@ -147,9 +166,10 @@
           <div id="balOne">
             <label class="mbField mbNarrow"><span><span lang="bg">Сдружител</span><span lang="en">Member organisation</span></span><select id="balOrg"></select></label>
             <div class="mbSums" id="balSums"></div>
-            <div class="card tbl mbTblWrap"><table class="dtable mbTable" id="balTable"></table></div>
+            <div class="skTabs mbYears" id="balYearsOne"></div>
             <p class="mbErr" id="balErr" hidden></p><p class="mbOk" id="balOk" hidden></p>
-            <button class="btn pri" type="button" id="balSave"><span lang="bg">Актуализирай</span><span lang="en">Update</span></button>
+            <div class="mbInvGrid" id="balGrid"></div>
+            <p class="note mbSmall"><span lang="bg">Отметката „Платена“ се запазва веднага. С ✎ се поправя сумата, а с ✕ фактурата се изтрива.</span><span lang="en">The “Paid” tick is saved at once. ✎ corrects the amount and ✕ deletes the invoice.</span></p>
           </div>
           <div id="balAll" hidden>
             <div class="skTabs mbYears" id="balYears"></div>
@@ -193,6 +213,27 @@
     </section>
   </div>
 </main>
+
+<dialog class="mbDlg" id="orgDlg">
+  <form method="dialog" class="card" id="orgDlgForm" novalidate>
+    <div class="mbDlgHead"><h3 id="orgDlgTitle"></h3><button class="mbX" type="button" data-close title="Затвори">✕</button></div>
+    <label class="mbField"><span><span lang="bg">Телефон на представителя</span><span lang="en">Representative’s phone</span></span><input type="tel" name="phone" maxlength="40"></label>
+    <div class="mbRow2">
+                <label class="mbField"><span><span lang="bg">БУЛСТАТ / ЕИК</span><span lang="en">BULSTAT / UIC</span></span><input type="text" name="bulstat" maxlength="20" inputmode="numeric"></label>
+                <label class="mbField"><span><span lang="bg">МОЛ</span><span lang="en">Legal representative (MOL)</span></span><input type="text" name="mol" maxlength="120"></label>
+              </div>
+              <label class="mbField"><span><span lang="bg">Адрес</span><span lang="en">Address</span></span><input type="text" name="address" maxlength="300"></label>
+              <label class="mbField"><span><span lang="bg">Банкова сметка (IBAN)</span><span lang="en">Bank account (IBAN)</span></span><input type="text" name="iban" maxlength="50" placeholder="BG00 XXXX 0000 0000 0000 00" autocomplete="off"></label>
+              <div class="mbFin">
+                <div class="mbFinHead"><b><span lang="bg">Лица за финансовата отчетност</span><span lang="en">Finance contacts</span></b>
+                  <button class="btn mbSmallBtn" type="button" data-fin-add>+ <span lang="bg">Добави лице</span><span lang="en">Add person</span></button></div>
+                <div class="mbFinList" id="dlgFin"></div>
+              </div>
+    <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
+    <div class="mbBtns"><button class="btn pri" type="submit" value="save"><span lang="bg">Запази</span><span lang="en">Save</span></button>
+      <button class="btn" type="button" data-close><span lang="bg">Затвори</span><span lang="en">Close</span></button></div>
+  </form>
+</dialog>
 
 <div id="shell-footer"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>

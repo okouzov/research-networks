@@ -88,7 +88,7 @@
     raf = requestAnimationFrame(frame);
   }
 
-  function stop() { if (gone) return; gone = true; cv.classList.add('off'); setTimeout(() => cancelAnimationFrame(raf), 400); }
+  function stop() { if (gone) return; gone = true; cv.classList.add('off'); setTimeout(() => { if (gone) cancelAnimationFrame(raf); }, 400); }
   function start() { gone = false; last = 0; cv.classList.remove('off'); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
 
   /* clicking a link that leaves this page → the snow goes away at once */
@@ -96,11 +96,14 @@
     if (e.target.closest('#memberBtn')) return stop();   /* button that opens member.html from JS */
     const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const u = new URL(a.href, location.href);
-    if (u.pathname === location.pathname && u.search === location.search) return;   /* same page / #anchor */
+    if (u.pathname === location.pathname && u.search === location.search) return;   /* tabs of this page: handled by rn:tab below */
     stop();
   }, true);
   addEventListener('pagehide', stop);
-  addEventListener('pageshow', e => { if (e.persisted) start(); });   /* back button from another page */
+  addEventListener('pageshow', e => { if (e.persisted && home()) start(); });   /* back button from another page */
   addEventListener('resize', size);
-  size(); start();
+  /* the home page is split into tabs (#network, #numbers, …): snow only on "Мрежата" */
+  function home() { const s = document.getElementById('network'); return !s || !s.hidden; }
+  document.addEventListener('rn:tab', e => e.detail === 'network' ? start() : stop());
+  size(); if (home()) start(); else { gone = true; cv.classList.add('off'); }
 })();

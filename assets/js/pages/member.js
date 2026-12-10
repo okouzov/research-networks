@@ -71,7 +71,7 @@ function show(v) {
   $$('#mbNav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   $$('.mbView').forEach(s => s.hidden = s.dataset.v !== v);
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
-  ({ invoices: loadInvoices, upload: fillUpload, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail }[v] || (() => {}))();
+  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail }[v] || (() => {}))();
 }
 $('#mbNav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); show(a.dataset.v); });
 
@@ -278,9 +278,13 @@ function upFee() {
     : c === 1 ? L(`Сума по фактурата: <b>${money(o.fee)}</b> (може да се поправи в „Баланс“).`, `Invoice amount: <b>${money(o.fee)}</b> (can be corrected in “Balance”).`)
     : L(`Сума по фактурата: ${money(o.fee)} × ${c} месеца = <b>${money(o.fee * c)}</b> (може да се поправи в „Баланс“).`, `Invoice amount: ${money(o.fee)} × ${c} months = <b>${money(o.fee * c)}</b> (can be corrected in “Balance”).`));
 }
-$('#uploadForm').org.addEventListener('change', upRefresh);
-$('#uploadForm').year.addEventListener('change', () => drawMonths(true));
-$('#upMonths').addEventListener('change', upFee);
+/* the form's messages last only until the next change (or a few seconds), so they never describe an older upload */
+let upMsgT = 0;
+function upMsg(err, ok) { clearTimeout(upMsgT); msg($('#uploadForm'), err, ok); if (ok) upMsgT = setTimeout(() => msg($('#uploadForm')), 6000); }
+$('#uploadForm').org.addEventListener('change', () => { upMsg(); upRefresh(); });
+$('#uploadForm').year.addEventListener('change', () => { upMsg(); drawMonths(true); });
+$('#upMonths').addEventListener('change', () => { upMsg(); upFee(); });
+$('#uploadForm').file.addEventListener('change', () => upMsg());
 $('#uploadForm').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, btn = f.querySelector('button[type=submit]'), file = f.file.files[0], ms = upChecked();
   const miss = [];
@@ -288,16 +292,16 @@ $('#uploadForm').addEventListener('submit', async e => {
   if (!f.year.value) miss.push(['година', 'year']);
   if (!ms.length) miss.push(['период (поне един месец)', 'period (at least one month)']);
   if (!file) miss.push(['файл с фактурата', 'invoice file']);
-  if (miss.length) return msg(f, { bg: 'Не сте избрали: ' + miss.map(m => m[0]).join(', ') + '.', en: 'Not selected: ' + miss.map(m => m[1]).join(', ') + '.' });
-  if (ms[ms.length - 1] - ms[0] + 1 !== ms.length) return msg(f, { bg: 'Отбелязаните месеци трябва да са поредни (например април, май и юни).', en: 'The ticked months must be consecutive (for example April, May and June).' });
-  if (!/\.pdf$/i.test(file.name)) return msg(f, { bg: 'Файлът трябва да е PDF.', en: 'The file must be a PDF.' });
-  if (file.size > 20 * 1048576) return msg(f, { bg: 'Файлът е по-голям от 20 MB.', en: 'The file is larger than 20 MB.' });
+  if (miss.length) return upMsg({ bg: 'Не сте избрали: ' + miss.map(m => m[0]).join(', ') + '.', en: 'Not selected: ' + miss.map(m => m[1]).join(', ') + '.' });
+  if (ms[ms.length - 1] - ms[0] + 1 !== ms.length) return upMsg({ bg: 'Отбелязаните месеци трябва да са поредни (например април, май и юни).', en: 'The ticked months must be consecutive (for example April, May and June).' });
+  if (!/\.pdf$/i.test(file.name)) return upMsg({ bg: 'Файлът трябва да е PDF.', en: 'The file must be a PDF.' });
+  if (file.size > 20 * 1048576) return upMsg({ bg: 'Файлът е по-голям от 20 MB.', en: 'The file is larger than 20 MB.' });
   const fd = new FormData(); fd.append('org', f.org.value); fd.append('year', f.year.value); fd.append('month', ms[0]); fd.append('months', ms.length); fd.append('file', file);
   busy(btn, true);
   try { await api('invoice_add', { body: fd }); const o = ORGS.find(x => x.id === f.org.value), v = { month: ms[0], months: ms.length, year: f.year.value };
-    msg(f, null, [`Фактурата за ${perLabel(v, false).toLowerCase()} е запазена за ${esc(o ? o.name : '')}.`, `The invoice for ${perLabel(v, true)} is saved for ${esc(o ? o.name : '')}.`]);
+    upMsg(null, [`Фактурата за ${perLabel(v, false).toLowerCase()} е запазена за ${esc(o ? o.name : '')}.`, `The invoice for ${perLabel(v, true)} is saved for ${esc(o ? o.name : '')}.`]);
     f.file.value = ''; UP_ORG = ''; await upRefresh(); loadOrgs(); ALL = null; }
-  catch (x) { msg(f, x); }
+  catch (x) { upMsg(x); }
   busy(btn, false);
 });
 

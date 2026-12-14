@@ -320,10 +320,20 @@ function drawOrgs() {
       <td><select data-k="period">${Object.entries(PERIODS).map(([k, t]) => `<option value="${k}"${+k === (+o.period || 1) ? ' selected' : ''}>${RN.lang === 'en' ? t[1] : t[0]}</option>`).join('')}</select></td>
       <td><input data-k="rep_name" value="${esc(o.rep_name)}"></td>
       <td><input data-k="rep_email" type="email" value="${esc(o.rep_email)}"></td>
-      <td><input data-k="pass" type="text" value="${esc(o.pass)}" placeholder="${o.has_pass ? '••••••' : ''}" autocomplete="off"></td>
+      <td><div class="mbPassCell"><input data-k="pass" type="text" value="${esc(o.pass)}" placeholder="${o.has_pass ? '••••••' : ''}" autocomplete="off">${lockBtn(o, i)}</div></td>
       <td class="num">${o.id ? money(o.due || 0) : '—'}</td>
       <td><button class="mbMore${o.details && (o.details.bulstat || o.details.iban) ? ' has' : ''}" type="button" data-det="${i}"${o.id ? '' : ' disabled'} title="${o.id ? (RN.lang === 'en' ? 'BULSTAT, address, bank account, finance contacts' : 'БУЛСТАТ, адрес, банкова сметка, лица за финансова отчетност') : (RN.lang === 'en' ? 'Save the new member first' : 'Първо запазете новия сдружител')}">${L('Данни', 'Details')} ▸</button></td>
       <td><button class="mbX" type="button" data-del="${i}" title="${RN.lang === 'en' ? 'Delete' : 'Изтрий'}">✕</button></td></tr>`).join('') + '</tbody>';
+}
+/* padlock next to the password: closed = the representative cannot sign in yet, open = allowed */
+const LOCK_SVG = open => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2" fill="currentColor"/>` +
+  `<path d="${open ? 'M8 10.5V7a4 4 0 0 1 7.6-1.7' : 'M8 10.5V7a4 4 0 0 1 8 0v3.5'}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.6" r="1.6" fill="var(--solid)"/></svg>`;
+function lockBtn(o, i) {
+  const lk = o.locked !== false, en = RN.lang === 'en';
+  const tip = !o.id ? (en ? 'Save the new member first' : 'Първо запазете новия сдружител')
+    : lk ? (en ? 'Locked: the representative cannot sign in. Click to allow access.' : 'Заключен: представителят не може да влиза. Щракнете, за да разрешите достъпа.')
+         : (en ? 'Unlocked: the representative can sign in. Click to block access.' : 'Отключен: представителят може да влиза. Щракнете, за да спрете достъпа.');
+  return `<button class="mbLock${lk ? ' on' : ''}" type="button" data-lock="${i}" aria-pressed="${lk}" title="${tip}" aria-label="${tip}"${o.id ? '' : ' disabled'}>${LOCK_SVG(!lk)}</button>`;
 }
 const feeOk = v => /^\d+$/.test(String(v).trim()) && +v % 500 === 0;
 $('#orgTable').addEventListener('input', e => { const inp = e.target.closest('input,select'); if (!inp) return; const tr = inp.closest('tr'), r = ORG_ROWS[+tr.dataset.i]; r[inp.dataset.k] = inp.value; r.dirty = true; tr.classList.add('dirty');
@@ -331,6 +341,20 @@ $('#orgTable').addEventListener('input', e => { const inp = e.target.closest('in
 $('#orgAdd').addEventListener('click', () => { ORG_ROWS.unshift({ id: '', name: '', fee: 0, period: 1, rep_name: '', rep_email: '', pass: '', has_pass: false, due: 0, dirty: true }); drawOrgs(); $('#orgTable tbody input').focus(); });
 $('#orgTable').addEventListener('click', async e => {
   const det = e.target.closest('[data-det]'); if (det) { openOrgDlg(ORG_ROWS[+det.dataset.det]); return; }
+  const lb = e.target.closest('[data-lock]');
+  if (lb) {   /* saved at once, without the "Запази" button */
+    const i = +lb.dataset.lock, r = ORG_ROWS[i]; if (!r.id) return;
+    flash($('#orgErr')); flash($('#orgOk')); lb.disabled = true;
+    try {
+      const d = await api('org_lock', { json: { id: r.id, locked: r.locked === false } });
+      r.locked = d.locked; const o = ORGS.find(x => x.id === r.id); if (o) o.locked = d.locked;
+      lb.outerHTML = lockBtn(r, i);
+      flash($('#orgOk'), null, d.locked
+        ? [`„${esc(r.name)}“ е заключен — представителят не може да влиза.`, `“${esc(r.name)}” is locked — the representative cannot sign in.`]
+        : [`„${esc(r.name)}“ е отключен — представителят вече може да влиза${r.rep_email ? ' с ' + esc(r.rep_email) : ''}.`, `“${esc(r.name)}” is unlocked — the representative can now sign in${r.rep_email ? ' with ' + esc(r.rep_email) : ''}.`]);
+    } catch (x) { lb.disabled = false; flash($('#orgErr'), x); }
+    return;
+  }
   const b = e.target.closest('[data-del]'); if (!b) return; const r = ORG_ROWS[+b.dataset.del];
   if (!r.id) { ORG_ROWS.splice(+b.dataset.del, 1); drawOrgs(); return; }
   if (!confirm(RN.lang === 'en' ? `Delete “${r.name}” together with all of its invoices? This cannot be undone.` : `Да изтрия ли „${r.name}“ заедно с всичките му фактури? Това не може да се отмени.`)) return;

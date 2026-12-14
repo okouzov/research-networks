@@ -5,7 +5,8 @@
    redeploy of the site can never touch members' data; locally it is set with the NRN_STORAGE variable. */
 
 const NRN_OPERATORS = ['orlinkouzov@gmail.com', 'philip.ivanov@me.com'];
-const NRN_DEFAULT_PASS = '123456';
+const NRN_DEFAULT_PASS = '123456';      /* operators' starting password */
+const NRN_MEMBER_PASS = '123456789';    /* every member representative's starting password */
 const NRN_TICKET_TO = 'orlinkouzov@gmail.com';
 const NRN_YEARS = [2026, 2027, 2028, 2029, 2030];
 const NRN_INVOICE_MAX = 20 * 1024 * 1024;
@@ -58,9 +59,22 @@ function lc(string $s): string { return mb_strtolower(trim($s)); }
 function seed_db(): array {
   $db = ['users' => [], 'orgs' => [], 'invoices' => [], 'tickets' => []];
   foreach (NRN_OPERATORS as $e) $db['users'][] = ['id' => id(), 'email' => $e, 'name' => '', 'pass' => password_hash(NRN_DEFAULT_PASS, PASSWORD_DEFAULT), 'photo' => null];
-  foreach (NRN_SEED_ORGS as $n) $db['orgs'][] = ['id' => id(), 'name' => $n, 'fee' => 0, 'rep' => ['name' => '', 'email' => '', 'pass' => null, 'photo' => null]];
+  foreach (NRN_SEED_ORGS as $n) $db['orgs'][] = ['id' => id(), 'name' => $n, 'fee' => 0, 'locked' => true, 'rep' => ['name' => '', 'email' => '', 'pass' => null, 'photo' => null]];
+  $db['meta'] = ['member_pass9' => now()];
   return $db;
 }
+
+/* One-off change of 15.12.2026: every representative's password becomes 123456789 and every member starts
+   locked, until an operator opens the padlock in "Данни за сдружителите". Runs once; marked in meta. */
+function migrate_db(array &$db): void {
+  if (!empty($db['meta']['member_pass9'])) return;
+  $h = password_hash(NRN_MEMBER_PASS, PASSWORD_DEFAULT);
+  foreach ($db['orgs'] as &$o) { $o['locked'] = true; if (($o['rep']['email'] ?? '') !== '') $o['rep']['pass'] = $h; }
+  unset($o);
+  $db['meta']['member_pass9'] = now();
+}
+/** A member organisation is locked unless an operator has opened it (missing flag = locked). */
+function org_locked(array $o): bool { return ($o['locked'] ?? true) !== false; }
 
 /** Runs $fn(&$db) under an exclusive lock; saves only when $db changed. */
 function with_db(callable $fn) {
@@ -73,6 +87,7 @@ function with_db(callable $fn) {
   $fresh = $db === null;
   if ($fresh) $db = seed_db();
   $before = $fresh ? null : $db;
+  migrate_db($db);
   try {
     $res = $fn($db);
     if ($db !== $before) {
@@ -119,7 +134,15 @@ function out($data, int $code = 200): never {
 /** Error with a message in both languages: fail('bg', 'en'). */
 function fail(string $bg, string $en, int $code = 400): never { out(['ok' => false, 'error' => ['bg' => $bg, 'en' => $en]], $code); }
 
-function need_login(): array { $w = who(); if (!$w) fail('Моля, влезте отново.', 'Please sign in again.', 401); return $w; }
+function need_login(): array {
+  $w = who(); if (!$w) fail('Моля, влезте отново.', 'Please sign in again.', 401);
+  /* a member locked by an operator is signed out at once */
+  if ($w['kind'] === 'member') { $db = read_db(); $i = org_index($db, $w['id']);
+    if ($i === null || org_locked($db['orgs'][$i])) { $_SESSION = []; session_destroy(); fail(NRN_LOCKED_BG, NRN_LOCKED_EN, 401); } }
+  return $w;
+}
+const NRN_LOCKED_BG = 'Достъпът ви до членската зона още не е разрешен. Свържете се с NRN и ще ви го отключим.';
+const NRN_LOCKED_EN = 'Your access to the member area is not enabled yet. Contact NRN and we will unlock it.';
 function need_op(): array { $w = need_login(); if ($w['kind'] !== 'op') fail('Нямате достъп до тази функция.', 'You do not have access to this function.', 403); return $w; }
 
 /* ---------- uploads ---------- */

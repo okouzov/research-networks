@@ -87,6 +87,7 @@ case 'login':
   $db = read_db(); $acc = find_account($db, $email);
   $hash = $acc ? ($acc['kind'] === 'op' ? $db['users'][$acc['i']]['pass'] : $db['orgs'][$acc['i']]['rep']['pass']) : null;
   if (!$acc || !$hash || !password_verify($pass, $hash)) { usleep(600000); fail('Грешен имейл или парола.', 'Wrong e-mail or password.', 401); }
+  if ($acc['kind'] === 'member' && org_locked($db['orgs'][$acc['i']])) fail(NRN_LOCKED_BG, NRN_LOCKED_EN, 403);
   start_session(); session_regenerate_id(true);
   $_SESSION['who'] = ['kind' => $acc['kind'], 'id' => $acc['id']];
   out(['ok' => true, 'me' => profile_of($db, $_SESSION['who'])]);
@@ -96,7 +97,8 @@ case 'logout':
 
 case 'me':
   $w = who(); if (!$w) out(['ok' => true, 'me' => null]);
-  $p = profile_of(read_db(), $w);
+  $db = read_db(); $p = profile_of($db, $w);
+  if ($p && $w['kind'] === 'member' && org_locked($db['orgs'][org_index($db, $w['id'])])) $p = null;
   if (!$p) { start_session(); $_SESSION = []; out(['ok' => true, 'me' => null]); }
   out(['ok' => true, 'me' => $p, 'years' => NRN_YEARS]);
 
@@ -230,10 +232,20 @@ case 'balance_all':
 /* ---------- member organisations (operators) ---------- */
 case 'orgs':
   need_op(); $db = read_db();
-  $l = array_map(fn($o) => ['id' => $o['id'], 'name' => $o['name'], 'fee' => $o['fee'], 'period' => (int)($o['period'] ?? 1) ?: 1, 'details' => org_details($o), 'rep_phone' => $o['rep']['phone'] ?? '', 'rep_name' => $o['rep']['name'], 'rep_email' => $o['rep']['email'], 'has_pass' => (bool)$o['rep']['pass'],
+  $l = array_map(fn($o) => ['id' => $o['id'], 'name' => $o['name'], 'fee' => $o['fee'], 'period' => (int)($o['period'] ?? 1) ?: 1, 'details' => org_details($o), 'rep_phone' => $o['rep']['phone'] ?? '', 'rep_name' => $o['rep']['name'], 'rep_email' => $o['rep']['email'], 'has_pass' => (bool)$o['rep']['pass'], 'locked' => org_locked($o),
     'due' => totals(invoices_for($db, $o['id']))['due']], $db['orgs']);
   usort($l, fn($x, $y) => strcoll($x['name'], $y['name']));
   out(['ok' => true, 'orgs' => $l, 'operators' => NRN_OPERATORS]);
+
+case 'org_lock':
+  /* the padlock next to the password: locked members cannot sign in */
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = $in['id'] ?? ''; $lock = !empty($in['locked']);
+  $o = with_db(function (&$db) use ($id, $lock) {
+    $i = org_index($db, $id); if ($i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
+    $db['orgs'][$i]['locked'] = $lock; return $db['orgs'][$i];
+  });
+  out(['ok' => true, 'locked' => org_locked($o)]);
 
 case 'org_save':
   need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
@@ -250,14 +262,14 @@ case 'org_save':
     if ($re !== '') { $acc = find_account($db, $re); if ($acc && !($acc['kind'] === 'member' && $acc['id'] === $id)) fail('Този имейл вече се използва от друг потребител.', 'This e-mail is already used by another account.'); }
     $i = $id !== '' ? org_index($db, $id) : null;
     if ($id !== '' && $i === null) fail('Сдружителят не е намерен.', 'Member organisation not found.');
-    if ($i === null) { $db['orgs'][] = ['id' => id(), 'name' => '', 'fee' => 0, 'rep' => ['name' => '', 'email' => '', 'pass' => null, 'photo' => null]]; $i = count($db['orgs']) - 1; }
+    if ($i === null) { $db['orgs'][] = ['id' => id(), 'name' => '', 'fee' => 0, 'locked' => true, 'rep' => ['name' => '', 'email' => '', 'pass' => null, 'photo' => null]]; $i = count($db['orgs']) - 1; }
     $o = &$db['orgs'][$i];
     $o['name'] = $name; $o['fee'] = (int)$fee; $o['rep']['name'] = $rn;
     $o['period'] = $period ?? ((int)($o['period'] ?? 1) ?: 1);
     $newMail = lc($re) !== lc($o['rep']['email']);
     $o['rep']['email'] = $re;
     if ($pw !== '') $o['rep']['pass'] = password_hash($pw, PASSWORD_DEFAULT);
-    elseif ($re !== '' && (!$o['rep']['pass'] || $newMail)) $o['rep']['pass'] = password_hash(NRN_DEFAULT_PASS, PASSWORD_DEFAULT);
+    elseif ($re !== '' && (!$o['rep']['pass'] || $newMail)) $o['rep']['pass'] = password_hash(NRN_MEMBER_PASS, PASSWORD_DEFAULT);
     if ($re === '') $o['rep']['pass'] = null;
     return ['id' => $o['id']];
   });

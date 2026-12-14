@@ -395,23 +395,26 @@ $('#orgTable').addEventListener('click', async e => {
   try { await api('org_delete', { json: { id: r.id } }); await loadOrgs(); renderOrgs(); flash($('#orgOk'), null, ['Сдружителят е изтрит.', 'Member deleted.']); flash($('#orgErr')); }
   catch (x) { flash($('#orgErr'), x); }
 });
-$('#orgSave').addEventListener('click', async e => {
-  const btn = e.currentTarget, rows = ORG_ROWS.filter(r => r.dirty);
-  flash($('#orgErr')); flash($('#orgOk'));
-  if (!rows.length) return flash($('#orgOk'), null, ['Няма промени за запазване.', 'There are no changes to save.']);
+/* two "Запази" buttons (top right and under the table) do the same; messages show next to the one clicked */
+document.querySelectorAll('[data-org-save]').forEach(b => b.addEventListener('click', saveOrgs));
+async function saveOrgs(e) {
+  const btn = e.currentTarget, rows = ORG_ROWS.filter(r => r.dirty), top = btn.id === 'orgSaveTop';
+  const errEl = $(top ? '#orgErrTop' : '#orgErr'), okEl = $(top ? '#orgOkTop' : '#orgOk');
+  ['#orgErr', '#orgOk', '#orgErrTop', '#orgOkTop'].forEach(s => flash($(s)));
+  if (!rows.length) return flash(okEl, null, ['Няма промени за запазване.', 'There are no changes to save.']);
   const badFee = rows.find(r => !feeOk(r.fee));
-  if (badFee) return flash($('#orgErr'), { bg: `Месечната вноска на „${badFee.name || '(без име)'}“ трябва да е цяло число в евро, кратно на 500 (например 500, 1000, 1500).`, en: `The monthly fee of “${badFee.name || '(no name)'}” must be a whole number of euros, a multiple of 500 (e.g. 500, 1000, 1500).` });
+  if (badFee) return flash(errEl, { bg: `Месечната вноска на „${badFee.name || '(без име)'}“ трябва да е цяло число в евро, кратно на 500 (например 500, 1000, 1500).`, en: `The monthly fee of “${badFee.name || '(no name)'}” must be a whole number of euros, a multiple of 500 (e.g. 500, 1000, 1500).` });
   busy(btn, true); let n = 0;
   for (const r of rows) {
     try { await api('org_save', { json: { id: r.id, name: r.name, fee: r.fee, period: +r.period || 1, rep_name: r.rep_name, rep_email: r.rep_email, pass: r.pass } }); n++; }
-    catch (x) { flash($('#orgErr'), { bg: `„${r.name || '(без име)'}“: ${x.bg}`, en: `“${r.name || '(no name)'}”: ${x.en}` }); break; }
+    catch (x) { flash(errEl, { bg: `„${r.name || '(без име)'}“: ${x.bg}`, en: `“${r.name || '(no name)'}”: ${x.en}` }); break; }
   }
   await loadOrgs(); const failed = rows.length - n;
   if (failed) { const keep = ORG_ROWS.filter(r => r.dirty).slice(n); renderOrgs(); keep.forEach(k => { const i = ORG_ROWS.findIndex(o => o.id && o.id === k.id); if (i >= 0) ORG_ROWS[i] = k; else ORG_ROWS.unshift(k); }); drawOrgs(); }
   else renderOrgs();
-  if (n) flash($('#orgOk'), null, [`Запазени редове: ${n}.`, `Rows saved: ${n}.`]);
+  if (n) flash(okEl, null, [`Запазени редове: ${n}.`, `Rows saved: ${n}.`]);
   busy(btn, false);
-});
+}
 
 /* extra data of a member, edited in a dialog */
 let DLG_ROW = null;

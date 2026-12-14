@@ -328,6 +328,39 @@ function drawOrgs() {
 /* padlock next to the password: closed = the representative cannot sign in yet, open = allowed */
 const LOCK_SVG = open => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2" fill="currentColor"/>` +
   `<path d="${open ? 'M8 10.5V7a4 4 0 0 1 7.6-1.7' : 'M8 10.5V7a4 4 0 0 1 8 0v3.5'}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.6" r="1.6" fill="var(--solid)"/></svg>`;
+/* synthesized padlock sounds (Web Audio, no files): 'unlock' = key turning in two ticks, then the shackle
+   springs up; 'lock' = the shackle pressed down and the latch snapping shut */
+let PAD_AC = null;
+function padSound(kind) {
+  try {
+    PAD_AC = PAD_AC || new (window.AudioContext || window.webkitAudioContext)();
+    const ac = PAD_AC; if (ac.state === 'suspended') ac.resume();
+    const t0 = ac.currentTime + .01, out = ac.createGain(); out.gain.value = .6; out.connect(ac.destination);
+    const click = (at, freq, q, vol, dur = .03) => {      /* a short metallic click: filtered noise burst */
+      const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4);
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+      s.connect(f).connect(g).connect(out); s.start(at);
+    };
+    const ring = (at, f0, vol, dec) => [[1, 1], [2.76, .5], [5.4, .25]].forEach(([r, a]) => {   /* small steel body ringing */
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f0 * r;
+      g.gain.setValueAtTime(vol * a, at); g.gain.exponentialRampToValueAtTime(.0005, at + dec);
+      o.connect(g).connect(out); o.start(at); o.stop(at + dec + .03);
+    });
+    const thud = (at, f, vol) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle';
+      o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * .5, at + .07);
+      g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + .08); o.connect(g).connect(out); o.start(at); o.stop(at + .1); };
+    if (kind === 'unlock') {
+      click(t0, 3800, 6, .55); click(t0 + .09, 4300, 6, .5);            /* key turns: tick, tick */
+      click(t0 + .2, 2600, 3, .9, .05); thud(t0 + .2, 420, .35);         /* shackle springs up */
+      ring(t0 + .2, 1850, .12, .35);
+    } else {
+      thud(t0, 300, .3); click(t0, 1900, 2.5, .5, .04);                  /* shackle pressed down */
+      click(t0 + .055, 5200, 8, .95, .025); ring(t0 + .055, 2300, .14, .28);   /* latch snaps shut */
+    }
+  } catch (e) { /* no sound if audio is unavailable */ }
+}
 function lockBtn(o, i) {
   const lk = o.locked !== false, en = RN.lang === 'en';
   const tip = !o.id ? (en ? 'Save the new member first' : 'Първо запазете новия сдружител')
@@ -347,6 +380,7 @@ $('#orgTable').addEventListener('click', async e => {
     flash($('#orgErr')); flash($('#orgOk')); lb.disabled = true;
     try {
       const d = await api('org_lock', { json: { id: r.id, locked: r.locked === false } });
+      padSound(d.locked ? 'lock' : 'unlock');
       r.locked = d.locked; const o = ORGS.find(x => x.id === r.id); if (o) o.locked = d.locked;
       lb.outerHTML = lockBtn(r, i);
       flash($('#orgOk'), null, d.locked

@@ -1399,10 +1399,12 @@ html[data-theme=light] .mbInv.cov.unpaid .mbThumb b{color:#b42323}
 /* "Данни за сдружителите": padlock next to the password (closed = sign-in blocked) */
 .mbPassCell{display:flex;align-items:center;gap:6px}
 .mbPassCell input{flex:1;min-width:0}
-.mbLock{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;border:1px solid rgba(46,213,115,.45);background:rgba(46,213,115,.12);color:#2ed573;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
-.mbLock.on{border-color:rgba(255,107,107,.5);background:rgba(255,107,107,.12);color:#ff6b6b}
+.mbLock{flex:none;width:28px;height:32px;padding:0;display:grid;place-items:center;border:0;background:none;color:#2ed573;cursor:pointer;transition:color .2s,transform .15s}
+.mbLock.on{color:#ff6b6b}
+.mbLock:active:not(:disabled){transform:scale(.88)}
+.mbLock svg{width:19px;height:19px}
 .mbLock:hover:not(:disabled){filter:brightness(1.2)}
 .mbLock:disabled{opacity:.35;cursor:default}
-html[data-theme=light] .mbLock{color:#14a352;border-color:rgba(20,163,82,.45);background:rgba(20,163,82,.09)}
-html[data-theme=light] .mbLock.on{color:#d63031;border-color:rgba(214,48,49,.45);background:rgba(214,48,49,.08)}
+html[data-theme=light] .mbLock{color:#14a352}
+html[data-theme=light] .mbLock.on{color:#d63031}
 #orgTable .mbPassCell input{flex:none;width:100px;min-width:100px}

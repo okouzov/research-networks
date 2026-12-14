@@ -1412,3 +1412,8 @@ html[data-theme=light] .mbLock.on{color:#d63031}
 /* login card: the "Не знаете паролата си?" hint stays on one line (it may wrap only on very narrow phones) */
 .mbLoginCard .note.mbSmall{font-size:12.5px;white-space:nowrap;text-align:center}
 @media (max-width:400px){.mbLoginCard .note.mbSmall{white-space:normal}}
+
+/* "Данни за сдружителите": billing column 3 mm (11 px) further left, representative 11 px wider into that space */
+#orgTable th:nth-child(3),#orgTable th:nth-child(4){position:relative;left:-11px}
+#orgTable td:nth-child(3) select{position:relative;left:-11px}
+#orgTable td:nth-child(4) input{margin-left:-11px;width:calc(100% + 11px);min-width:181px}

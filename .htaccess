@@ -11,6 +11,8 @@ AddCharset UTF-8 .html .css .js .json .svg
 
 # no directory listings; keep helper files private
 Options -Indexes
+# the git history next to the site (when the server pulls the site from GitHub) is never served
+RedirectMatch 404 /\.git(/|$)
 <FilesMatch "\.(py|md|ps1|zip)$">
   Require all denied
 </FilesMatch>

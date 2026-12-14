@@ -1410,5 +1410,5 @@ html[data-theme=light] .mbLock.on{color:#d63031}
 #orgTable .mbPassCell input{flex:none;width:100px;min-width:100px}
 
 /* login card: the "Не знаете паролата си?" hint stays on one line (it may wrap only on very narrow phones) */
-.mbLoginCard .note.mbSmall{font-size:13.5px;white-space:nowrap}
+.mbLoginCard .note.mbSmall{font-size:12.5px;white-space:nowrap;text-align:center}
 @media (max-width:400px){.mbLoginCard .note.mbSmall{white-space:normal}}

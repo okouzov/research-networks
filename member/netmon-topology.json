@@ -478,6 +478,14 @@
    "cap": 10,
    "bg": "ВТУ ↔ НВУ „Васил Левски“",
    "en": "University of Veliko Tarnovo ↔ Military University"
+  },
+  {
+   "g": 90007,
+   "from": 184,
+   "to": 1338,
+   "cap": 10,
+   "bg": "Русенски университет ↔ Русенски университет (10G)",
+   "en": "University of Ruse ↔ University of Ruse (10G)"
   }
  ],
  "core": {

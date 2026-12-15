@@ -74,10 +74,10 @@ function skeleton() {
         <button type="button" data-view="nat">${L('Национална мрежа', 'National network')}</button></div>
       <div class="nmStatus"><span class="nmDot" id="nmDot"></span><span id="nmStat">${L('Зареждане…', 'Loading…')}</span></div>
       <button type="button" class="nmIcon" id="nmCfgBtn" hidden title="Cacti" aria-label="Cacti">⚙</button></div>
-    <div class="nmKpis" id="nmKpis"></div>
     <div class="nmStage card" id="nmStage"><svg id="nmSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="network map"></svg><canvas id="nmCanvas"></canvas><svg id="nmOver" class="nmTopSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
       <div class="nmTip" id="nmTip" hidden></div>
       <div class="nmLegend"><span>${L('Натоварване', 'Load')}</span><i></i><b>0%</b><b>50%</b><b>100%</b></div></div>
+    <div class="nmKpis" id="nmKpis"></div>
     <div class="nmTop card" id="nmTop"></div>
     <dialog class="nmDlg" id="nmDlg"><div class="nmDlgIn"><button type="button" class="nmX" data-close aria-label="×">×</button><div id="nmDlgBody"></div></div></dialog>
     <dialog class="nmDlg" id="nmCfg"><form class="nmDlgIn" id="nmCfgForm"><button type="button" class="nmX" data-close aria-label="×">×</button>

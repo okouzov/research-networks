@@ -1,0 +1,657 @@
+{
+ "_note": "Logical topology of BREN / bg.acad built from the three Cacti weathermaps (BREN National Backbone, Sofia Backbone, External Connectivity). g = Cacti local_graph_id, cap = approximate capacity in Gb/s (from the interface type), a/b = endpoints. Coordinates are lon/lat.",
+ "cities": [
+  {
+   "id": "sof",
+   "bg": "София",
+   "en": "Sofia",
+   "lon": 23.3219,
+   "lat": 42.6977,
+   "hub": true
+  },
+  {
+   "id": "plv",
+   "bg": "Пловдив",
+   "en": "Plovdiv",
+   "lon": 24.7453,
+   "lat": 42.1354
+  },
+  {
+   "id": "var",
+   "bg": "Варна",
+   "en": "Varna",
+   "lon": 27.9147,
+   "lat": 43.2141
+  },
+  {
+   "id": "rse",
+   "bg": "Русе",
+   "en": "Ruse",
+   "lon": 25.9657,
+   "lat": 43.8356
+  },
+  {
+   "id": "pln",
+   "bg": "Плевен",
+   "en": "Pleven",
+   "lon": 24.6067,
+   "lat": 43.417,
+   "label": [
+    -10,
+    18,
+    "end"
+   ]
+  },
+  {
+   "id": "vtr",
+   "bg": "Велико Търново",
+   "en": "Veliko Tarnovo",
+   "lon": 25.6172,
+   "lat": 43.0757
+  },
+  {
+   "id": "shu",
+   "bg": "Шумен",
+   "en": "Shumen",
+   "lon": 26.9361,
+   "lat": 43.2706
+  },
+  {
+   "id": "gab",
+   "bg": "Габрово",
+   "en": "Gabrovo",
+   "lon": 25.3187,
+   "lat": 42.8742
+  },
+  {
+   "id": "blg",
+   "bg": "Благоевград",
+   "en": "Blagoevgrad",
+   "lon": 23.0943,
+   "lat": 42.0209
+  },
+  {
+   "id": "svi",
+   "bg": "Свищов",
+   "en": "Svishtov",
+   "lon": 25.35,
+   "lat": 43.6167
+  },
+  {
+   "id": "dmi",
+   "bg": "Долна Митрополия",
+   "en": "Dolna Mitropolia",
+   "lon": 24.5333,
+   "lat": 43.4667,
+   "label": [
+    -10,
+    -10,
+    "end"
+   ]
+  },
+  {
+   "id": "roz",
+   "bg": "Рожен",
+   "en": "Rozhen",
+   "lon": 24.7389,
+   "lat": 41.6936
+  }
+ ],
+ "backbone": [
+  {
+   "a": "sof",
+   "b": "pln",
+   "g": 489,
+   "cap": 1,
+   "bg": "Гръбнак север (Плевен)",
+   "en": "Backbone north (Pleven)"
+  },
+  {
+   "a": "sof",
+   "b": "plv",
+   "g": 484,
+   "cap": 1,
+   "bg": "Гръбнак юг (Пловдив)",
+   "en": "Backbone south (Plovdiv)"
+  },
+  {
+   "a": "pln",
+   "b": "vtr",
+   "g": 168,
+   "cap": 1,
+   "bg": "Плевен – В. Търново",
+   "en": "Pleven – V. Tarnovo"
+  },
+  {
+   "a": "vtr",
+   "b": "rse",
+   "g": 347,
+   "cap": 1,
+   "bg": "В. Търново – Русе",
+   "en": "V. Tarnovo – Ruse"
+  },
+  {
+   "a": "rse",
+   "b": "shu",
+   "g": 185,
+   "cap": 1,
+   "bg": "Русе – Шумен",
+   "en": "Ruse – Shumen"
+  },
+  {
+   "a": "shu",
+   "b": "var",
+   "g": 295,
+   "cap": 1,
+   "bg": "Шумен – Варна",
+   "en": "Shumen – Varna"
+  },
+  {
+   "a": "plv",
+   "b": "var",
+   "g": 205,
+   "cap": 1,
+   "bg": "Пловдив – Варна",
+   "en": "Plovdiv – Varna"
+  },
+  {
+   "a": "vtr",
+   "b": "gab",
+   "g": 179,
+   "cap": 1,
+   "bg": "В. Търново – Габрово",
+   "en": "V. Tarnovo – Gabrovo"
+  },
+  {
+   "a": "sof",
+   "b": "blg",
+   "g": 1664,
+   "cap": 100,
+   "bg": "BG пръстен – Благоевград",
+   "en": "BG ring – Blagoevgrad"
+  },
+  {
+   "a": "sof",
+   "b": "rse",
+   "g": 1598,
+   "cap": 100,
+   "bg": "Резервен път Русе (Netera)",
+   "en": "Ruse backup (Netera)",
+   "bend": [
+    25.0,
+    43.95
+   ]
+  },
+  {
+   "a": "sof",
+   "b": "svi",
+   "g": 1339,
+   "cap": 10,
+   "bg": "СА „Д. А. Ценов“ – Свищов",
+   "en": "Tsenov Academy – Svishtov",
+   "bend": [
+    24.6,
+    43.85
+   ]
+  },
+  {
+   "a": "sof",
+   "b": "gab",
+   "g": 1345,
+   "cap": 10,
+   "bg": "ТУ – Габрово (10G)",
+   "en": "TU Gabrovo (10G)",
+   "bend": [
+    24.4,
+    42.6
+   ]
+  },
+  {
+   "a": "pln",
+   "b": "dmi",
+   "g": 1063,
+   "cap": 10,
+   "bg": "Долна Митрополия",
+   "en": "Dolna Mitropolia"
+  },
+  {
+   "a": "plv",
+   "b": "roz",
+   "g": 291,
+   "cap": 1,
+   "bg": "НАО Рожен",
+   "en": "Rozhen Observatory"
+  }
+ ],
+ "sites": [
+  {
+   "city": "plv",
+   "g": 1443,
+   "cap": 10,
+   "bg": "ТУ – филиал Пловдив",
+   "en": "TU Sofia – Plovdiv branch"
+  },
+  {
+   "city": "plv",
+   "g": 1118,
+   "cap": 1,
+   "bg": "Аграрен университет",
+   "en": "Agricultural University"
+  },
+  {
+   "city": "rse",
+   "g": 184,
+   "cap": 1,
+   "bg": "Русенски университет",
+   "en": "University of Ruse"
+  },
+  {
+   "city": "rse",
+   "g": 1338,
+   "cap": 10,
+   "bg": "Русенски университет (10G)",
+   "en": "University of Ruse (10G)"
+  },
+  {
+   "city": "pln",
+   "g": 1083,
+   "cap": 10,
+   "bg": "МУ – Плевен",
+   "en": "Medical University Pleven"
+  },
+  {
+   "city": "pln",
+   "g": 807,
+   "cap": 1,
+   "bg": "МУ – Плевен (2)",
+   "en": "Medical University Pleven (2)"
+  },
+  {
+   "city": "vtr",
+   "g": 1005,
+   "cap": 10,
+   "bg": "ВТУ „Св. св. Кирил и Методий“",
+   "en": "University of Veliko Tarnovo"
+  },
+  {
+   "city": "vtr",
+   "g": 1006,
+   "cap": 10,
+   "bg": "НВУ „Васил Левски“",
+   "en": "Vasil Levski Military University"
+  },
+  {
+   "city": "shu",
+   "g": 1058,
+   "cap": 10,
+   "bg": "Шуменски университет",
+   "en": "University of Shumen"
+  },
+  {
+   "city": "shu",
+   "g": 1159,
+   "cap": 10,
+   "bg": "НВУ – ФАПВО Шумен",
+   "en": "Military University – Shumen"
+  },
+  {
+   "city": "var",
+   "g": 1047,
+   "cap": 10,
+   "bg": "ТУ – Варна",
+   "en": "TU Varna"
+  },
+  {
+   "city": "var",
+   "g": 1025,
+   "cap": 10,
+   "bg": "ВВМУ „Н. Й. Вапцаров“",
+   "en": "Naval Academy Varna"
+  },
+  {
+   "city": "var",
+   "g": 197,
+   "cap": 1,
+   "bg": "Икономически университет",
+   "en": "University of Economics"
+  },
+  {
+   "city": "var",
+   "g": 1053,
+   "cap": 10,
+   "bg": "ВСУ „Черноризец Храбър“",
+   "en": "Varna Free University"
+  },
+  {
+   "city": "var",
+   "g": 1057,
+   "cap": 1,
+   "bg": "ДИПКУ (ИТТД)",
+   "en": "DIPKU (ITTD)"
+  },
+  {
+   "city": "gab",
+   "g": 209,
+   "cap": 1,
+   "bg": "ТУ – Габрово",
+   "en": "TU Gabrovo"
+  },
+  {
+   "city": "blg",
+   "g": 478,
+   "cap": 1,
+   "bg": "ЮЗУ „Неофит Рилски“",
+   "en": "South-West University"
+  }
+ ],
+ "core": {
+  "devices": [
+   {
+    "id": "sf-br",
+    "bg": "Граничен рутер",
+    "en": "Border router",
+    "role": "hub"
+   },
+   {
+    "id": "sf-cr-1",
+    "bg": "Ядро 1",
+    "en": "Core 1"
+   },
+   {
+    "id": "sf-cr-2",
+    "bg": "Ядро 2",
+    "en": "Core 2"
+   },
+   {
+    "id": "sf-br-1",
+    "bg": "Граничен рутер 1",
+    "en": "Border router 1"
+   }
+  ],
+  "internal": [
+   {
+    "a": "sf-br",
+    "b": "sf-cr-1",
+    "g": 1595,
+    "cap": 100
+   },
+   {
+    "a": "sf-br",
+    "b": "sf-cr-2",
+    "g": 1596,
+    "cap": 100
+   },
+   {
+    "a": "sf-br",
+    "b": "sf-br-1",
+    "g": 1601,
+    "cap": 10
+   },
+   {
+    "a": "sf-cr-1",
+    "b": "sf-cr-2",
+    "g": 1066,
+    "cap": 100
+   },
+   {
+    "a": "sf-cr-1",
+    "b": "sf-br-1",
+    "g": 1354,
+    "cap": 20
+   },
+   {
+    "a": "sf-cr-2",
+    "b": "sf-br-1",
+    "g": 1357,
+    "cap": 20
+   }
+  ],
+  "upstreams": [
+   {
+    "dev": "sf-br",
+    "g": 1551,
+    "cap": 100,
+    "grp": "geant",
+    "bg": "GÉANT · R&D",
+    "en": "GÉANT · R&D"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1586,
+    "cap": 100,
+    "grp": "geant",
+    "bg": "GÉANT · R&D 2",
+    "en": "GÉANT · R&D 2"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1552,
+    "cap": 100,
+    "grp": "geant",
+    "bg": "GÉANT · интернет (AP)",
+    "en": "GÉANT · Internet (AP)"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1587,
+    "cap": 100,
+    "grp": "geant",
+    "bg": "GÉANT · интернет (AP2)",
+    "en": "GÉANT · Internet (AP2)"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1617,
+    "cap": 100,
+    "grp": "bix",
+    "bg": "BIX · 100G",
+    "en": "BIX · 100G"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1624,
+    "cap": 10,
+    "grp": "bix",
+    "bg": "BIX · 10G",
+    "en": "BIX · 10G"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1594,
+    "cap": 10,
+    "grp": "isp",
+    "bg": "Evolink · интернет",
+    "en": "Evolink · Internet"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1590,
+    "cap": 10,
+    "grp": "isp",
+    "bg": "Evolink · интернет (резерв)",
+    "en": "Evolink · Internet (backup)"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1593,
+    "cap": 10,
+    "grp": "isp",
+    "bg": "Evolink · BG пиъринг",
+    "en": "Evolink · BG peering"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1589,
+    "cap": 10,
+    "grp": "isp",
+    "bg": "Evolink · BG пиъринг (резерв)",
+    "en": "Evolink · BG peering (backup)"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1631,
+    "cap": 10,
+    "grp": "isp",
+    "bg": "A1 · интерконект",
+    "en": "A1 · interconnect"
+   },
+   {
+    "dev": "sf-br-1",
+    "g": 1341,
+    "cap": 10,
+    "grp": "isp",
+    "bg": "LIREX · I-Service",
+    "en": "LIREX · I-Service"
+   }
+  ],
+  "members": [
+   {
+    "dev": "sf-br",
+    "g": 1560,
+    "cap": 100,
+    "bg": "ТУ – София (BIOM)",
+    "en": "TU Sofia (BIOM)"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1561,
+    "cap": 100,
+    "bg": "ВТУ „Т. Каблешков“ (BIOM)",
+    "en": "Todor Kableshkov Univ. (BIOM)"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1632,
+    "cap": 100,
+    "bg": "Военна академия (BIOM)",
+    "en": "Military Academy (BIOM)"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1633,
+    "cap": 100,
+    "bg": "Институт GATE (BIOM)",
+    "en": "GATE Institute (BIOM)"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1664,
+    "cap": 100,
+    "bg": "BG пръстен – Благоевград",
+    "en": "BG ring – Blagoevgrad"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1598,
+    "cap": 100,
+    "bg": "Русе – резервен път",
+    "en": "Ruse – backup path"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1662,
+    "cap": 20,
+    "bg": "Агрегиращ комутатор 1",
+    "en": "Aggregation switch 1"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1663,
+    "cap": 20,
+    "bg": "Агрегиращ комутатор 2",
+    "en": "Aggregation switch 2"
+   },
+   {
+    "dev": "sf-br",
+    "g": 1634,
+    "cap": 10,
+    "bg": "СУ – Стопански факултет",
+    "en": "Sofia Univ. – Economics"
+   },
+   {
+    "dev": "sf-br-1",
+    "g": 1665,
+    "cap": 10,
+    "bg": "БАН",
+    "en": "Bulgarian Academy of Sciences"
+   },
+   {
+    "dev": "sf-br-1",
+    "g": 1440,
+    "cap": 1,
+    "bg": "Комутатор sf-sw-2",
+    "en": "Switch sf-sw-2"
+   },
+   {
+    "dev": "sf-cr-1",
+    "g": 1257,
+    "cap": 10,
+    "bg": "BNSC (грид)",
+    "en": "BNSC (grid)"
+   },
+   {
+    "dev": "sf-cr-1",
+    "g": 1154,
+    "cap": 10,
+    "bg": "София Тех Парк",
+    "en": "Sofia Tech Park"
+   },
+   {
+    "dev": "sf-cr-1",
+    "g": 1081,
+    "cap": 10,
+    "bg": "УНИБИТ",
+    "en": "UNIBIT"
+   },
+   {
+    "dev": "sf-cr-2",
+    "g": 836,
+    "cap": 10,
+    "bg": "Суперкомпютър (грид)",
+    "en": "Supercomputer (grid)"
+   },
+   {
+    "dev": "sf-cr-2",
+    "g": 1356,
+    "cap": 20,
+    "bg": "София Тех Парк – суперкомпютър",
+    "en": "Sofia Tech Park – supercomputer"
+   },
+   {
+    "dev": "sf-cr-2",
+    "g": 1092,
+    "cap": 10,
+    "bg": "НИМХ",
+    "en": "NIMH"
+   },
+   {
+    "dev": "sf-cr-2",
+    "g": 1232,
+    "cap": 10,
+    "bg": "НАО Рожен",
+    "en": "Rozhen Observatory"
+   },
+   {
+    "dev": "sf-br-1",
+    "g": 470,
+    "cap": 1,
+    "bg": "ВСУ „Л. Каравелов“ – Суходол",
+    "en": "VSU Karavelov – Suhodol"
+   },
+   {
+    "dev": "sf-br-1",
+    "g": 498,
+    "cap": 1,
+    "bg": "IPv6 лаб., училища, iCentres",
+    "en": "IPv6 lab, schools, iCentres"
+   },
+   {
+    "dev": "sf-br-1",
+    "g": 355,
+    "cap": 1,
+    "bg": "Корейски център",
+    "en": "Korea centre"
+   }
+  ]
+ }
+}

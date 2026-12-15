@@ -9,6 +9,7 @@ const TYPES = { connectivity: ['Проблем със свързаност', 'Co
 /* billing periods: 1 month, a calendar quarter, a calendar half-year */
 const PERIODS = { 1: ['Месечно', 'Monthly'], 3: ['Тримесечно', 'Quarterly'], 6: ['Шестмесечно', 'Half-yearly'], 12: ['Годишно', 'Yearly'] };
 const nOf = v => +v.months || 1;
+const atOf = v => +v.at || v.month;                    /* the month whose tile shows the invoice itself */
 const mName = (m, en) => MONTHS[m - 1][en ? 1 : 0];
 /* "Януари 2027" or "Януари – Март 2027" */
 const perLabel = (v, en) => nOf(v) === 1 ? `${mName(v.month, en)} ${v.year}` : `${mName(v.month, en)} – ${mName(v.month + nOf(v) - 1, en)} ${v.year}`;
@@ -164,21 +165,24 @@ function pickYear(list, saved) {
   const withInv = YEARS.filter(y => list.some(v => v.year === y));
   return withInv.length ? withInv[withInv.length - 1] : (YEARS.includes(new Date().getFullYear()) ? new Date().getFullYear() : YEARS[0]);
 }
+const RUN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/></svg>';
 function drawTiles(el, list, year, op) {
   let h = '';
   for (let m = 1; m <= 12; m++) {
     const v = list.find(x => x.year === year && m >= x.month && m < x.month + nOf(x));
     const mon = L(`${MONTHS[m - 1][0]} ${year}`, `${MONTHS[m - 1][1]} ${year}`);
     if (!v) { h += `<div class="mbInv"><div class="mbThumb empty"></div><div class="mbInvCap">${mon}</div></div>`; continue; }
-    if (v.month !== m) {   /* a later month of a quarter / half-year / year: no picture, only whether it is paid */
-      h += `<div class="mbInv cov ${v.paid ? 'paid' : 'unpaid'}"><div class="mbThumb cov"><b>${v.paid ? L('Платена', 'Paid') : L('Неплатена', 'Unpaid')}</b><small>${L('по фактурата за', 'invoiced with')}<br>${perL(v)}</small></div><div class="mbInvCap">${mon}</div></div>`;
+    if (atOf(v) !== m) {   /* another month of a quarter / half-year / year: no picture, only whether it is paid */
+      h += `<div class="mbInv cov ${v.paid ? 'paid' : 'unpaid'}"${op ? ` data-of="${v.id}" data-m="${m}"` : ''}><div class="mbThumb cov"><b>${v.paid ? L('Платена', 'Paid') : L('Неплатена', 'Unpaid')}</b><small>${L('по фактурата за', 'invoiced with')}<br>${perL(v)}</small></div><div class="mbInvCap">${mon}</div></div>`;
       continue;
     }
     const url = fileUrl('invoice', { id: v.id });
     const title = nOf(v) > 1 ? perL(v) : mon;
     /* operator: ✎ / ✕ in the corner of the picture, the "Paid" tick to the right of the amount */
     const nx = op && list.find(x => x.year === year && x.month === v.month + nOf(v));
-    const tools = op ? `<div class="mbThumbTools">${nx ? `<button class="mbIco" type="button" data-merge="${v.id}" title="${RN.lang === 'en' ? `Merge with the next invoice (${perLabel(nx, true)})` : `Обедини със следващата фактура (${perLabel(nx, false).toLowerCase()})`}">⇥</button>` : ''}<button class="mbIco" type="button" data-amt="${v.id}" title="${RN.lang === 'en' ? 'Correct the amount' : 'Поправи сумата'}">✎</button><button class="mbIco" type="button" data-del="${v.id}" title="${RN.lang === 'en' ? 'Delete the invoice' : 'Изтрий фактурата'}">✕</button></div>` : '';
+    const mvT = RN.lang === 'en' ? 'Move within the period' : 'Премести в рамките на периода';
+    const mv = op && nOf(v) > 1 ? `<button class="mbIco" type="button" data-move="${v.id}" title="${mvT}" aria-label="${mvT}" aria-pressed="false">${RUN_SVG}</button>` : '';
+    const tools = op ? `<div class="mbThumbTools">${mv}${nx ? `<button class="mbIco" type="button" data-merge="${v.id}" title="${RN.lang === 'en' ? `Merge with the next invoice (${perLabel(nx, true)})` : `Обедини със следващата фактура (${perLabel(nx, false).toLowerCase()})`}">⇥</button>` : ''}<button class="mbIco" type="button" data-amt="${v.id}" title="${RN.lang === 'en' ? 'Correct the amount' : 'Поправи сумата'}">✎</button><button class="mbIco" type="button" data-del="${v.id}" title="${RN.lang === 'en' ? 'Delete the invoice' : 'Изтрий фактурата'}">✕</button></div>` : '';
     const cap = op ? `<div class="mbInvCap">${title}<div class="mbCapRow"><b>${money(v.amount)}</b><label class="mbCheck"><input type="checkbox" data-paid="${v.id}"${v.paid ? ' checked' : ''}><span></span>${L('Платена', 'Paid')}</label></div></div>`
       : `<div class="mbInvCap">${title}<span>${money(v.amount)}</span></div>`;
     h += `<div class="mbInv has${v.paid ? ' paid' : ''}"><div class="mbThumbWrap"><a class="mbThumb" href="${url}" title="${esc(v.name)}"><canvas data-u="${url}"></canvas>${v.paid ? `<em>${L('Платена', 'Paid')}</em>` : ''}</a>${tools}</div>${cap}</div>`;
@@ -463,7 +467,24 @@ $('#balGrid').addEventListener('change', async e => {
   try { await api('balance_update', { json: { rows: [{ id: c.dataset.paid, paid: c.checked }] } }); await balChanged(); }
   catch (x) { c.checked = !c.checked; c.disabled = false; flash($('#balErr'), x); }
 });
+/* moving an invoice: the runner marks the other months of its period, a click on one of them moves it there */
+function moveMode(id) {
+  $$('#balGrid .mbMoveTo').forEach(b => b.remove());
+  $$('#balGrid [data-move]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.move === id)));
+  if (!id) return;
+  $$('#balGrid .mbInv[data-of]').filter(t => t.dataset.of === id).forEach(t => t.querySelector('.mbThumb').insertAdjacentHTML('beforeend',
+    `<button class="mbMoveTo" type="button" data-to="${t.dataset.m}" data-id="${id}">${RUN_SVG}<span>${L('Премести тук', 'Move here')}</span></button>`));
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') moveMode(null); });
 $('#balGrid').addEventListener('click', async e => {
+  const run = e.target.closest('[data-move]'), to = e.target.closest('[data-to]');
+  if (run) { flash($('#balErr')); flash($('#balOk')); moveMode(run.getAttribute('aria-pressed') === 'true' ? null : run.dataset.move); return; }
+  if (to) {
+    const m = +to.dataset.to; to.disabled = true;
+    try { await api('invoice_move', { json: { id: to.dataset.id, at: m } }); await balChanged(); flash($('#balOk'), null, [`Фактурата е преместена в ${MONTHS[m - 1][0].toLowerCase()}.`, `The invoice has been moved to ${MONTHS[m - 1][1]}.`]); }
+    catch (x) { moveMode(null); flash($('#balErr'), x); }
+    return;
+  }
   const mg = e.target.closest('[data-merge]');
   if (mg) {
     flash($('#balErr')); flash($('#balOk'));

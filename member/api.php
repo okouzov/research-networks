@@ -23,6 +23,8 @@ function profile_of(array $db, array $w): array {
 /* an invoice covers $months calendar months from $month (1 = month, 3 = quarter, 6 = half-year); older invoices have no 'months' and cover one month */
 function inv_months(array $v): int { return (int)($v['months'] ?? 1) ?: 1; }
 function inv_covers(array $v): array { return range($v['month'], $v['month'] + inv_months($v) - 1); }
+/* the month whose tile shows the invoice itself: 'at' when an operator has moved it, otherwise the middle month of a quarter and the first month of any other period */
+function inv_at(array $v): int { $at = (int)($v['at'] ?? 0); return in_array($at, inv_covers($v), true) ? $at : $v['month'] + (inv_months($v) === 3 ? 1 : 0); }
 const NRN_PERIOD_NAMES = [1 => ['месечно', 'monthly'], 3 => ['тримесечно', 'quarterly'], 6 => ['шестмесечно', 'half-yearly'], 12 => ['годишно', 'yearly']];
 const NRN_MONTHS_BG = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
 const NRN_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -64,7 +66,7 @@ function phone_in($v): string {
   if ($p !== '' && !preg_match('/^[+0-9 ()\/-]{5,40}$/', $p)) fail('Телефонът може да съдържа само цифри, интервали и знаците + ( ) - /.', 'The phone may contain only digits, spaces and + ( ) - /.');
   return $p;
 }
-function inv_public(array $v): array { return ['id' => $v['id'], 'org' => $v['org'], 'year' => $v['year'], 'month' => $v['month'], 'months' => inv_months($v), 'amount' => $v['amount'], 'paid' => $v['paid'], 'name' => $v['name']]; }
+function inv_public(array $v): array { return ['id' => $v['id'], 'org' => $v['org'], 'year' => $v['year'], 'month' => $v['month'], 'months' => inv_months($v), 'at' => inv_at($v), 'amount' => $v['amount'], 'paid' => $v['paid'], 'name' => $v['name']]; }
 function invoices_for(array $db, string $org): array {
   $l = array_values(array_map('inv_public', array_filter($db['invoices'], fn($v) => $v['org'] === $org)));
   usort($l, fn($x, $y) => [$x['year'], $x['month']] <=> [$y['year'], $y['month']]);
@@ -207,8 +209,22 @@ case 'invoice_merge':
     $db['invoices'][$i]['months'] = inv_months($a) + inv_months($b);
     $db['invoices'][$i]['amount'] = round($a['amount'] + $b['amount'], 2);
     $db['invoices'][$i]['paid'] = $a['paid'] && $b['paid'];
+    unset($db['invoices'][$i]['at']);          /* a new period: back to its default place */
     del_file($b['file']); array_splice($db['invoices'], $j, 1);
     return inv_public($db['invoices'][$i > $j ? $i - 1 : $i]);
+  });
+  out(['ok' => true, 'invoice' => $res]);
+
+case 'invoice_move':
+  /* shows an invoice for several months under another month of its own period; the period, amount and file stay the same */
+  need_op(); if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = $in['id'] ?? ''; $at = (int)($in['at'] ?? 0);
+  $res = with_db(function (&$db) use ($id, $at) {
+    $i = inv_index($db, $id); if ($i === null) fail('Фактурата не е намерена.', 'Invoice not found.');
+    $v = $db['invoices'][$i];
+    if (!in_array($at, inv_covers($v), true)) fail('Фактурата може да се мести само в рамките на своя период (' . inv_label($v, 'bg') . ').', 'The invoice can only be moved within its own period (' . inv_label($v, 'en') . ').');
+    $db['invoices'][$i]['at'] = $at;
+    return inv_public($db['invoices'][$i]);
   });
   out(['ok' => true, 'invoice' => $res]);
 

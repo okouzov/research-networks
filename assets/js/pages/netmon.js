@@ -207,7 +207,7 @@ function draw() {
       <pattern id="nmGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(120,170,255,.05)"/></pattern></defs>
     <rect width="${W}" height="${H}" fill="url(#nmGrid)"/><g id="nmBg"></g><g id="nmLinks"></g><g id="nmNodes"></g><g id="nmLabels"></g>`;
   $('#nmOver').innerHTML = ''; $('#nmWork').hidden = VIEW !== 'nat';
-  $('#nm .nmStatus').style.visibility = VIEW === 'nat' ? 'hidden' : '';      /* no "Live" over the illustrative map */
+  ['#nm .nmStatus', '#nmLead'].forEach(q => { const el = $(q); if (el) el.style.visibility = VIEW === 'nat' ? 'hidden' : ''; });      /* no "Live" claims over the illustrative map; the space stays, so the tabs do not jump */
   (VIEW === 'core' ? drawCore : drawNat)(svg);
   requestAnimationFrame(() => { sampleLanes(); fitCanvas(); kick(); });
 }

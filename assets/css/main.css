@@ -1529,7 +1529,7 @@ html[data-theme=light] .nmStage{background:radial-gradient(ellipse at 50% 45%,rg
 /* national map: notice while the monitoring system is being upgraded */
 .nmMap{position:relative;container-type:inline-size}
 /* sizes follow the map: starts 1 cm right of the name "Пловдив" and covers the bottom of the map */
-.nmWork{position:absolute;z-index:2;left:42.6%;top:66.5%;width:38.5%;display:flex;gap:1.5cqi;align-items:center;background:rgba(9,20,44,.96);border:1px dashed var(--line2);border-radius:16px;padding:1.3cqi 1.6cqi;pointer-events:none}
+.nmWork{position:absolute;z-index:2;left:42.6%;top:66.5%;width:38.5%;display:flex;gap:1.5cqi;align-items:center;background:rgba(9,20,44,.96);border:3px dashed #f5222d;border-radius:16px;padding:1.3cqi 1.6cqi;pointer-events:none}
 .nmWork[hidden]{display:none}
 .nmWork .wipIco{width:6.2cqi;height:6.2cqi}
 .nmWork p{margin:0;font:500 1.1cqi/1.5 var(--fb);color:var(--tx)}

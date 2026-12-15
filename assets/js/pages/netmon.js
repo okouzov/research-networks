@@ -25,7 +25,7 @@ function fmtBps(v, short) {
 const pct = v => (v * 100 >= 10 ? (v * 100).toFixed(0) : (v * 100).toFixed(1)).replace('.', lg() === 'bg' ? ',' : '.') + '%';
 const timeStr = t => new Date(t * 1000).toLocaleTimeString(lg() === 'bg' ? 'bg-BG' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
 /* load colour: cyan when idle, through green and amber to red near saturation */
-const STOPS = [[0, [71, 240, 162]], [.05, [62, 230, 255]],   /* green = almost empty, then blue */ [.3, [255, 211, 106]], [.6, [255, 159, 67]], [.85, [255, 77, 109]], [1, [255, 77, 109]]];
+const STOPS = [[0, [62, 230, 255]], [.05, [71, 240, 162]],   /* blue = almost empty, then green */ [.3, [255, 211, 106]], [.6, [255, 159, 67]], [.85, [255, 77, 109]], [1, [255, 77, 109]]];
 function loadColor(u, a = 1) {
   u = Math.max(0, Math.min(1, u || 0)); let i = 0; while (i < STOPS.length - 2 && u > STOPS[i + 1][0]) i++;
   const [u0, c0] = STOPS[i], [u1, c1] = STOPS[i + 1], k = (u - u0) / ((u1 - u0) || 1);

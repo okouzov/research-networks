@@ -77,7 +77,7 @@ function skeleton() {
     <div class="nmMap"><div class="nmStage card" id="nmStage"><svg id="nmSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="network map"></svg><canvas id="nmCanvas"></canvas><svg id="nmOver" class="nmTopSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
       <div class="nmTip" id="nmTip" hidden></div>
       <div class="nmLegend"><span>${L('Натоварване', 'Load')}</span><i></i><b>0%</b><b>50%</b><b>100%</b></div></div>
-      <div class="nmWork" id="nmWork" role="note" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7M7 14v7M17 3v3M7 3v3M10 14 2.3 6.3M14 6l7.7 7.7M8 6l8 8"/></svg>
+      <div class="nmWork" id="nmWork" role="note" hidden><svg class="wipIco" viewBox="0 0 120 120" aria-hidden="true"><g class="wipGear"><path d="M60 22l6 1 2 9 7 3 8-5 8 8-5 8 3 7 9 2v12l-9 2-3 7 5 8-8 8-8-5-7 3-2 9H54l-2-9-7-3-8 5-8-8 5-8-3-7-9-2V54l9-2 3-7-5-8 8-8 8 5 7-3 2-9z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="60" r="13" fill="none" stroke="currentColor" stroke-width="4"/></g><g class="wipCone"><path d="M84 112l12-40h6l12 40z" fill="var(--am)"/><path d="M89 96h20M86 106h26" stroke="#0b1530" stroke-width="5"/><rect x="78" y="110" width="42" height="6" rx="2" fill="var(--am)"/></g></svg>
         <p>${L('Уважаеми колеги, нашата система за национален мониторинг и визуализация на мрежата е в процес на ъпгрейд и в момента настоящата графика не показва реални данни. За актуална статистика можете да се обърнете към нашия център за управление на мрежата.', 'Dear colleagues, our national network monitoring and visualisation system is being upgraded, and this map does not currently show real data. For up-to-date statistics, please contact our network operations centre.')}</p></div></div>
     <div class="nmKpis" id="nmKpis"></div>
     <div class="nmTop card" id="nmTop"></div>
@@ -157,6 +157,7 @@ function build() {
   LINKS = [
     ...t.backbone.map(l => mk(l, 'bb')),
     ...t.sites.map(l => mk(l, 'site')),
+    ...(t.local || []).map(l => mk(l, 'loc')),             /* drawn only: between two member circles, no Cacti graph */
     ...t.core.internal.map(l => mk(l, 'int', { label: { bg: `${l.a} ↔ ${l.b}`, en: `${l.a} ↔ ${l.b}` } })),
     ...t.core.upstreams.map(l => mk(l, 'up')),
     ...t.core.members.map(l => mk(l, 'mem'))
@@ -168,7 +169,7 @@ function build() {
 function sum(filter, k) { return LINKS.filter(filter).reduce((m, l) => m + (l.st && !l.st.none ? l.st[k] : 0), 0); }
 function panel() {
   const up = l => l.kind === 'up', ge = l => l.kind === 'up' && l.grp === 'geant', isp = l => l.kind === 'up' && l.grp !== 'geant', mem = l => l.kind === 'mem';
-  const live = new Set(LINKS.filter(l => l.st && !l.st.none).map(l => l.g)).size, uniq = new Set(LINKS.map(l => l.g)).size;
+  const live = new Set(LINKS.filter(l => l.st && !l.st.none).map(l => l.g)).size, uniq = new Set(LINKS.filter(l => l.kind !== 'loc').map(l => l.g)).size;
   const peakUp = (() => { const ser = LINKS.filter(up).map(l => l.series).filter(Boolean); if (!ser.length) return 0;
     const n = Math.max(...ser.map(s => s.in.length)); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, ser.reduce((a, s) => a + (s.in[i] || 0), 0)); return m; })();
   const k = (lab, v, sub, cls = '') => `<div class="nmKpi ${cls}"><small>${lab}</small><b>${v}</b><span>${sub}</span></div>`;
@@ -271,12 +272,15 @@ function drawNat(svg) {
     if (l.bend) { const [cx, cy] = P(l.bend); l.path = `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`; } else l.path = `M${a.x},${a.y} L${b.x},${b.y}`;
     l.dir = 1; lk += linkPath(l, l.path, 'bb'); });
   /* sites fan out around their city */
-  const byCity = {}; LINKS.filter(l => l.kind === 'site').forEach(l => (byCity[l.city] = byCity[l.city] || []).push(l));
+  const byCity = {}, at = {}; LINKS.filter(l => l.kind === 'site').forEach(l => (byCity[l.city] = byCity[l.city] || []).push(l));
   Object.entries(byCity).forEach(([cid, arr]) => { const c = C[cid]; const r = 46, a0 = -Math.PI / 2 - (arr.length - 1) * .32;
-    arr.forEach((l, i) => { const a = a0 + i * .64, at = (TOPO.sites.find(t => t.g === l.g) || {}).at;   /* 'at': hand-placed offset from the city */
-      const x = at ? c.x + at[0] : c.x + Math.cos(a) * r, y = at ? c.y + at[1] : c.y + Math.sin(a) * r * .85;
-      l.path = `M${x.toFixed(1)},${y.toFixed(1)} L${c.x},${c.y}`; l.dir = 1; lk += linkPath(l, l.path, 'site');
+    arr.forEach((l, i) => { const a = a0 + i * .64, o = l.at;   /* 'at': hand-placed offset from the city */
+      const x = o ? c.x + o[0] : c.x + Math.cos(a) * r, y = o ? c.y + o[1] : c.y + Math.sin(a) * r * .85;
+      at[l.g] = [x, y];
+      if (!l.noline) { l.path = `M${x.toFixed(1)},${y.toFixed(1)} L${c.x},${c.y}`; l.dir = 1; lk += linkPath(l, l.path, 'site'); }
       nd += `<circle class="nmSite" cx="${x}" cy="${y}" r="4" data-g="${l.g}"/>`; }); });
+  LINKS.filter(l => l.kind === 'loc').forEach(l => { const p = at[l.from], q = at[l.to]; if (!p || !q) return;
+    l.path = `M${p[0].toFixed(1)},${p[1].toFixed(1)} L${q[0].toFixed(1)},${q[1].toFixed(1)}`; l.dir = 1; lk += linkPath(l, l.path, 'site'); });
   /* Sofia: everything in the core view, shown here as one glowing hub */
   const s = C.sof, coreSum = sum(l => l.kind === 'up', 'inNow');
   nd += `<circle cx="${s.x}" cy="${s.y}" r="70" fill="url(#nmHaloV)"/>`;

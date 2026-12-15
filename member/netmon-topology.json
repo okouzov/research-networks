@@ -363,28 +363,46 @@
    "g": 1047,
    "cap": 10,
    "bg": "ТУ – Варна",
-   "en": "TU Varna"
+   "en": "TU Varna",
+   "at": [
+    0,
+    -38
+   ],
+   "noline": true
   },
   {
    "city": "var",
    "g": 1025,
    "cap": 10,
    "bg": "ВВМУ „Н. Й. Вапцаров“",
-   "en": "Naval Academy Varna"
+   "en": "Naval Academy Varna",
+   "at": [
+    30,
+    -38
+   ]
   },
   {
    "city": "var",
    "g": 197,
    "cap": 1,
    "bg": "Икономически университет",
-   "en": "University of Economics"
+   "en": "University of Economics",
+   "at": [
+    -30,
+    -38
+   ]
   },
   {
    "city": "var",
    "g": 1053,
    "cap": 10,
    "bg": "ВСУ „Черноризец Храбър“",
-   "en": "Varna Free University"
+   "en": "Varna Free University",
+   "at": [
+    0,
+    -68
+   ],
+   "noline": true
   },
   {
    "city": "var",
@@ -410,6 +428,56 @@
     -9.4,
     -39.1
    ]
+  }
+ ],
+ "local": [
+  {
+   "g": 90001,
+   "from": 197,
+   "to": 1047,
+   "cap": 10,
+   "bg": "ИУ – Варна ↔ ТУ – Варна",
+   "en": "UE Varna ↔ TU Varna"
+  },
+  {
+   "g": 90002,
+   "from": 1047,
+   "to": 1025,
+   "cap": 10,
+   "bg": "ТУ – Варна ↔ ВВМУ",
+   "en": "TU Varna ↔ Naval Academy"
+  },
+  {
+   "g": 90003,
+   "from": 1047,
+   "to": 1053,
+   "cap": 10,
+   "bg": "ТУ – Варна ↔ ВСУ",
+   "en": "TU Varna ↔ Varna Free University"
+  },
+  {
+   "g": 90004,
+   "from": 1443,
+   "to": 1118,
+   "cap": 10,
+   "bg": "ТУ – филиал Пловдив ↔ Аграрен университет",
+   "en": "TU Sofia – Plovdiv branch ↔ Agricultural University"
+  },
+  {
+   "g": 90005,
+   "from": 1058,
+   "to": 1159,
+   "cap": 10,
+   "bg": "Шуменски университет ↔ НВУ – ФАПВО Шумен",
+   "en": "University of Shumen ↔ Military University – Shumen"
+  },
+  {
+   "g": 90006,
+   "from": 1005,
+   "to": 1006,
+   "cap": 10,
+   "bg": "ВТУ ↔ НВУ „Васил Левски“",
+   "en": "University of Veliko Tarnovo ↔ Military University"
   }
  ],
  "core": {

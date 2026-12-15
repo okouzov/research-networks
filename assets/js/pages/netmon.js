@@ -74,9 +74,11 @@ function skeleton() {
         <button type="button" data-view="nat">${L('Национална мрежа', 'National network')}</button></div>
       <div class="nmStatus"><span class="nmDot" id="nmDot"></span><span id="nmStat">${L('Зареждане…', 'Loading…')}</span></div>
       <button type="button" class="nmIcon" id="nmCfgBtn" hidden title="Cacti" aria-label="Cacti">⚙</button></div>
-    <div class="nmStage card" id="nmStage"><svg id="nmSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="network map"></svg><canvas id="nmCanvas"></canvas><svg id="nmOver" class="nmTopSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    <div class="nmMap"><div class="nmStage card" id="nmStage"><svg id="nmSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="network map"></svg><canvas id="nmCanvas"></canvas><svg id="nmOver" class="nmTopSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
       <div class="nmTip" id="nmTip" hidden></div>
       <div class="nmLegend"><span>${L('Натоварване', 'Load')}</span><i></i><b>0%</b><b>50%</b><b>100%</b></div></div>
+      <div class="nmWork" id="nmWork" role="note" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7M7 14v7M17 3v3M7 3v3M10 14 2.3 6.3M14 6l7.7 7.7M8 6l8 8"/></svg>
+        <p>${L('Уважаеми колеги, нашата система за национален мониторинг и визуализация на мрежата е в процес на ъпгрейд и в момента настоящата графика не показва реални данни. За актуална статистика можете да се обърнете към нашия център за управление на мрежата.', 'Dear colleagues, our national network monitoring and visualisation system is being upgraded, and this map does not currently show real data. For up-to-date statistics, please contact our network operations centre.')}</p></div></div>
     <div class="nmKpis" id="nmKpis"></div>
     <div class="nmTop card" id="nmTop"></div>
     <dialog class="nmDlg" id="nmDlg"><div class="nmDlgIn"><button type="button" class="nmX" data-close aria-label="×">×</button><div id="nmDlgBody"></div></div></dialog>
@@ -94,12 +96,13 @@ function bindUi() {
   const box = $('#nm');
   box.addEventListener('click', e => {
     const v = e.target.closest('[data-view]'); if (v) { VIEW = v.dataset.view; box.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b === v)); draw(); return; }
-    const l = e.target.closest('[data-g]'); if (l) { openLink(+l.dataset.g); return; }
+    const l = e.target.closest('[data-g]'); if (l && VIEW === 'nat' && l.closest('#nmSvg')) return;      /* the national map has no current figures to open */
+    if (l) { openLink(+l.dataset.g); return; }
     if (e.target.closest('[data-close]') || e.target.matches('dialog')) e.target.closest('dialog')?.close();
     if (e.target.closest('#nmCfgBtn')) openCfg();
   });
   const svg = $('#nmSvg'), tip = $('#nmTip');
-  svg.addEventListener('pointermove', e => {
+  const point = e => {
     const el = e.target.closest('[data-g]'); const g = el ? +el.dataset.g : null;
     if (g !== HOVER) { HOVER = g; svg.querySelectorAll('.nmLk').forEach(p => p.classList.toggle('hov', +p.dataset.g === g)); }
     if (!el) { tip.hidden = true; return; }
@@ -108,12 +111,14 @@ function bindUi() {
     tip.innerHTML = tipHtml(lk); tip.hidden = false;
     const x = e.clientX - r.left, y = e.clientY - r.top;
     tip.style.left = Math.min(x + 16, r.width - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.max(8, y - tip.offsetHeight - 12) + 'px';
-  });
+  };
+  svg.addEventListener('pointermove', point); svg.addEventListener('pointerdown', point);
   svg.addEventListener('pointerleave', () => { tip.hidden = true; HOVER = null; svg.querySelectorAll('.nmLk.hov').forEach(p => p.classList.remove('hov')); });
   $('#nmCfgForm').addEventListener('submit', saveCfg);
   $('#nmCfgClear').addEventListener('click', clearCfg);
 }
 function tipHtml(lk) {
+  if (VIEW === 'nat') return `<b>${esc(lk.name)}</b><span class="nmNo">${L('Няма актуална информация', 'No up-to-date information')}</span>`;
   const s = lk.st;
   if (!s || s.none) return `<b>${esc(lk.name)}</b><span class="nmNo">${L('Няма данни от мониторинга', 'No monitoring data')}</span>`;
   return `<b>${esc(lk.name)}</b><span>↓ ${fmtBps(s.inNow)} &nbsp; ↑ ${fmtBps(s.outNow)}</span><span>${L('Пик 24 ч', 'Peak 24 h')}: ${fmtBps(s.peak)} · ${L('Капацитет', 'Capacity')} ${lk.cap} Gb/s</span><span class="nmTipU" style="color:${loadColor(lk.u)}">${pct(lk.u)}</span>`;
@@ -200,13 +205,19 @@ function draw() {
       <radialGradient id="nmHaloV"><stop offset="0" stop-color="#8f7dff" stop-opacity=".5"/><stop offset="1" stop-color="#8f7dff" stop-opacity="0"/></radialGradient>
       <pattern id="nmGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(120,170,255,.05)"/></pattern></defs>
     <rect width="${W}" height="${H}" fill="url(#nmGrid)"/><g id="nmBg"></g><g id="nmLinks"></g><g id="nmNodes"></g><g id="nmLabels"></g>`;
-  $('#nmOver').innerHTML = '';
+  $('#nmOver').innerHTML = ''; $('#nmWork').hidden = VIEW !== 'nat';
   (VIEW === 'core' ? drawCore : drawNat)(svg);
   requestAnimationFrame(() => { sampleLanes(); fitCanvas(); kick(); });
 }
+/* national map while the system is being upgraded: every line moves with made-up traffic (the notice on the map says so);
+   fixed per link, so it does not jump on refresh. The real figures in l.st are not touched. */
+function simulate(l) {
+  const r = (l.g * 137 % 101) / 101, u = .02 + r * r * .33, bps = u * l.cap * 1e9;
+  l.sim = { u, inNow: bps, outNow: bps * (.35 + (l.g * 53 % 61) / 100) };
+}
 function linkPath(l, d, cls = '') {
-  const s = l.st, none = !s || s.none;
-  return `<path class="nmLk ${none ? 'none' : ''} ${cls}" data-g="${l.g}" d="${d}" stroke="${none ? 'rgba(150,170,210,.28)' : loadColor(l.u, .55)}" stroke-width="${width(l)}"/>
+  const nat = VIEW === 'nat', s = nat ? l.sim : l.st, u = nat ? s.u : l.u, none = !s || s.none;
+  return `<path class="nmLk ${none ? 'none' : ''} ${cls}" data-g="${l.g}" d="${d}" stroke="${none ? 'rgba(150,170,210,.28)' : loadColor(u, .55)}" stroke-width="${width(l)}"/>
     <path class="nmHit" data-g="${l.g}" d="${d}"/>`;
 }
 
@@ -254,7 +265,8 @@ function drawNat(svg) {
   const C = Object.fromEntries(TOPO.cities.map(c => { const [x, y] = P([c.lon, c.lat]); return [c.id, { ...c, x, y }]; }));
   const land = () => { if (LAND) $('#nmBg', svg).innerHTML = `<path class="nmLand" d="${d3.geoPath(proj)(LAND)}"/>`; };
   if (LAND) land(); else fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json').then(r => r.json()).then(t => { LAND = topojson.feature(t, t.objects.countries).features.find(f => f.id === '100'); if (VIEW === 'nat') land(); }).catch(() => {});
-  let lk = '', nd = '', lb = '';
+  let lk = '', nd = '';
+  LINKS.forEach(simulate);
   LINKS.filter(l => l.kind === 'bb').forEach(l => { const a = C[l.a], b = C[l.b];
     if (l.bend) { const [cx, cy] = P(l.bend); l.path = `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`; } else l.path = `M${a.x},${a.y} L${b.x},${b.y}`;
     l.dir = 1; lk += linkPath(l, l.path, 'bb'); });
@@ -264,7 +276,7 @@ function drawNat(svg) {
     arr.forEach((l, i) => { const a = a0 + i * .64, at = (TOPO.sites.find(t => t.g === l.g) || {}).at;   /* 'at': hand-placed offset from the city */
       const x = at ? c.x + at[0] : c.x + Math.cos(a) * r, y = at ? c.y + at[1] : c.y + Math.sin(a) * r * .85;
       l.path = `M${x.toFixed(1)},${y.toFixed(1)} L${c.x},${c.y}`; l.dir = 1; lk += linkPath(l, l.path, 'site');
-      nd += `<circle class="nmSite ${l.st && !l.st.none ? '' : 'none'}" cx="${x}" cy="${y}" r="4" data-g="${l.g}"/>`; }); });
+      nd += `<circle class="nmSite" cx="${x}" cy="${y}" r="4" data-g="${l.g}"/>`; }); });
   /* Sofia: everything in the core view, shown here as one glowing hub */
   const s = C.sof, coreSum = sum(l => l.kind === 'up', 'inNow');
   nd += `<circle cx="${s.x}" cy="${s.y}" r="70" fill="url(#nmHaloV)"/>`;
@@ -276,26 +288,21 @@ function drawNat(svg) {
   const [sx, sy] = TOPO.cities.find(c => c.id === 'sof').label || [-18, 30];   /* the sub-line follows the name */
   top += `<text class="nmVal nmHalo" x="${Math.min(s.x + sx, s.x - 18)}" y="${s.y + sy + 16}" text-anchor="end">${LT('външен трафик', 'external traffic')}</text>`
     + `<text class="nmVal nmHalo" x="${Math.min(s.x + sx, s.x - 18)}" y="${s.y + sy + 29}" text-anchor="end">↓ ${fmtBps(coreSum, 1)}</text>`;
-  /* note on the right */
-  const dead = LINKS.filter(l => (l.kind === 'bb' || l.kind === 'site') && (!l.st || l.st.none)).length, all = LINKS.filter(l => l.kind === 'bb' || l.kind === 'site').length;
-  lb += `<foreignObject x="${W - 200}" y="60" width="190" height="220"><div xmlns="http://www.w3.org/1999/xhtml" class="nmNote">${L(
-    `<b>${all - dead} от ${all}</b> регионални линии имат данни в Cacti. Сивите пунктирни линии не се отчитат там — не значи, че не работят.`,
-    `<b>${all - dead} of ${all}</b> regional links have data in Cacti. Grey dashed links are not polled there — it does not mean they are down.`)}</div></foreignObject>`;
-  $('#nmLinks', svg).innerHTML = lk; $('#nmNodes', svg).innerHTML = nd; $('#nmLabels', svg).innerHTML = lb; $('#nmOver').innerHTML = top;
+  $('#nmLinks', svg).innerHTML = lk; $('#nmNodes', svg).innerHTML = nd; $('#nmOver').innerHTML = top;
 }
 
 /* ---------- particles ---------- */
 function sampleLanes() {
   LANES = [];
   $('#nmSvg').querySelectorAll('.nmLk').forEach(p => {
-    const l = LINKS.find(k => k.g === +p.dataset.g && k.path === p.getAttribute('d')); if (!l || !l.st || l.st.none) return;
+    const l = LINKS.find(k => k.g === +p.dataset.g && k.path === p.getAttribute('d')), st = l && (VIEW === 'nat' ? l.sim : l.st); if (!st || st.none) return;
     const len = p.getTotalLength(), n = Math.max(12, Math.min(160, Math.round(len / 6))), pts = [];
     for (let i = 0; i <= n; i++) { const q = p.getPointAtLength(len * i / n); pts.push([q.x, q.y]); }
     const lane = (bps, rev) => { if (!bps) return null; const u = bps / (l.cap * 1e9);
       const rate = Math.min(4, .15 + Math.log10(1 + bps / 1e6) * .55);      /* particles per second */
       return { l, pts, len, rev, u, rate, speed: 55 + Math.min(1, Math.sqrt(u)) * 150, size: Math.min(3.2, 1.3 + Math.log10(1 + bps / 1e7) * .8), acc: Math.random(), parts: [] }; };
     /* "in" flows from the far end towards the router, "out" away from it */
-    const a = lane(l.st.inNow, l.dir === -1 ? true : false), b = lane(l.st.outNow, l.dir === -1 ? false : true);
+    const a = lane(st.inNow, l.dir === -1 ? true : false), b = lane(st.outNow, l.dir === -1 ? false : true);
     [a, b].forEach(x => { if (x) { LANES.push(x); for (let t = 0; t < 4; t++) step(x, .5); } });
   });
 }

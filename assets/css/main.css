@@ -1526,3 +1526,10 @@ html[data-theme=light] .nmStage{background:radial-gradient(ellipse at 50% 45%,rg
 .mbMoveTo{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--cy);border-radius:8px;background:var(--solid);color:var(--tx);font:600 13px var(--fb);cursor:pointer}
 .mbMoveTo svg{width:30px;height:30px;fill:var(--cy)}
 .mbMoveTo:hover,.mbMoveTo:focus-visible{border-style:solid;box-shadow:inset 0 0 0 100px rgba(62,230,255,.14)}
+/* national map: notice while the monitoring system is being upgraded */
+.nmMap{position:relative}
+.nmWork{position:absolute;z-index:2;right:14px;bottom:14px;width:min(330px,30%);display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--am);border-radius:12px;padding:12px 14px;pointer-events:none}
+.nmWork[hidden]{display:none}
+.nmWork svg{flex:none;width:34px;height:34px;fill:none;stroke:var(--am);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nmWork p{margin:0;font:13px/1.45 var(--fb);color:var(--tx)}
+@media (max-width:1100px){.nmWork{position:static;width:auto;margin-top:12px}}

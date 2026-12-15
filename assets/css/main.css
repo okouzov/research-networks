@@ -1444,6 +1444,7 @@ html[data-theme=light] .mbLock.on{color:#d63031}
 .nmKpi span{font-size:12.5px;color:var(--dim)}
 .nmStage{position:relative;padding:0;overflow:hidden;aspect-ratio:1200/680;background:radial-gradient(ellipse at 50% 45%,rgba(62,230,255,.07),transparent 65%),var(--panel)}
 .nmStage svg,.nmStage canvas{position:absolute;inset:0;width:100%;height:100%}
+.nmStage .nmTopSvg{z-index:2}.nmStage canvas{z-index:1}
 .nmStage canvas{pointer-events:none}
 .nmLk{fill:none;stroke-linecap:round;transition:stroke-opacity .2s,stroke-width .2s}
 .nmLk.none{stroke-dasharray:3 6}
@@ -1461,7 +1462,10 @@ html[data-theme=light] .mbLock.on{color:#d63031}
 .nmDev .core{fill:#0b1834;stroke:var(--cy);stroke-width:2.5}
 .nmDev.hub .core{stroke:var(--vi);stroke-width:3}
 .nmDevId{font:700 10px var(--fm);fill:var(--tx)}
-.nmDevName{font:600 12px var(--fb);fill:var(--mut)}
+.nmDevName{font:600 13px var(--fb);fill:var(--tx);paint-order:stroke;stroke:rgba(4,10,23,.9);stroke-width:5px;stroke-linejoin:round}
+.nmTopSvg{pointer-events:none}
+.nmHalo{paint-order:stroke;stroke:rgba(4,10,23,.9);stroke-width:4px}
+html[data-theme=light] .nmDevName{stroke:rgba(255,255,255,.92)}
 @keyframes nmSpin{to{transform:rotate(360deg)}}
 .nmLand{fill:rgba(62,230,255,.05);stroke:rgba(62,230,255,.35);stroke-width:1.2}
 .nmCity .ring{fill:rgba(62,230,255,.1);stroke:var(--cy);stroke-width:1.2}

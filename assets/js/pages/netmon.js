@@ -75,7 +75,7 @@ function skeleton() {
       <div class="nmStatus"><span class="nmDot" id="nmDot"></span><span id="nmStat">${L('Зареждане…', 'Loading…')}</span></div>
       <button type="button" class="nmIcon" id="nmCfgBtn" hidden title="Cacti" aria-label="Cacti">⚙</button></div>
     <div class="nmKpis" id="nmKpis"></div>
-    <div class="nmStage card" id="nmStage"><svg id="nmSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="network map"></svg><canvas id="nmCanvas"></canvas>
+    <div class="nmStage card" id="nmStage"><svg id="nmSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="network map"></svg><canvas id="nmCanvas"></canvas><svg id="nmOver" class="nmTopSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
       <div class="nmTip" id="nmTip" hidden></div>
       <div class="nmLegend"><span>${L('Натоварване', 'Load')}</span><i></i><b>0%</b><b>50%</b><b>100%</b></div></div>
     <div class="nmTop card" id="nmTop"></div>
@@ -199,6 +199,7 @@ function draw() {
       <radialGradient id="nmHaloV"><stop offset="0" stop-color="#8f7dff" stop-opacity=".5"/><stop offset="1" stop-color="#8f7dff" stop-opacity="0"/></radialGradient>
       <pattern id="nmGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(120,170,255,.05)"/></pattern></defs>
     <rect width="${W}" height="${H}" fill="url(#nmGrid)"/><g id="nmBg"></g><g id="nmLinks"></g><g id="nmNodes"></g><g id="nmLabels"></g>`;
+  $('#nmOver').innerHTML = '';
   (VIEW === 'core' ? drawCore : drawNat)(svg);
   requestAnimationFrame(() => { sampleLanes(); fitCanvas(); kick(); });
 }
@@ -233,11 +234,12 @@ function drawCore(svg) {
     nd += `<circle class="nmEnd" cx="${mm[i][0]}" cy="${mm[i][1]}" r="4.5" fill="#47f0a2"/>`;
     lb += `<text class="nmLbl" x="${mm[i][0] + 10}" y="${mm[i][1] + 1}" data-g="${l.g}">${esc(l.name)}</text><text class="nmVal" x="${mm[i][0] + 10}" y="${mm[i][1] + 13}">${l.st && !l.st.none ? '↑ ' + fmtBps(l.st.outNow, 1) : LT('няма данни', 'no data')}</text>`; });
   ints.forEach(l => { const a = dev[l.a], b = dev[l.b]; l.path = `M${a[0]},${a[1]} L${b[0]},${b[1]}`; l.dir = 1; lk += linkPath(l, l.path, 'int'); });
+  let top = '';             /* routers and their names go on the layer above the particles */
   TOPO.core.devices.forEach(d => { const [x, y] = dev[d.id], big = d.role === 'hub';
-    nd += `<g class="nmDev ${big ? 'hub' : ''}"><circle cx="${x}" cy="${y}" r="${big ? 30 : 20}" class="ring"/><circle cx="${x}" cy="${y}" r="${big ? 22 : 14}" class="core"/>
+    top += `<g class="nmDev ${big ? 'hub' : ''}"><circle cx="${x}" cy="${y}" r="${big ? 30 : 20}" class="ring"/><circle cx="${x}" cy="${y}" r="${big ? 22 : 14}" class="core"/>
       <text x="${x}" y="${y + 4}" text-anchor="middle" class="nmDevId">${big ? 'BR' : d.id.replace('sf-', '').toUpperCase()}</text></g>`;
-    lb += `<text class="nmDevName" x="${x}" y="${y + (big ? 50 : 36)}" text-anchor="middle">${esc(T(d))}</text>`; });
-  $('#nmLinks', svg).innerHTML = lk; $('#nmNodes', svg).innerHTML = nd; $('#nmLabels', svg).innerHTML = lb;
+    top += `<text class="nmDevName" x="${x}" y="${y - (big ? 40 : 28)}" text-anchor="middle">${esc(T(d))}</text>`; });
+  $('#nmLinks', svg).innerHTML = lk; $('#nmNodes', svg).innerHTML = nd; $('#nmLabels', svg).innerHTML = lb; $('#nmOver').innerHTML = top;
 }
 
 /* --- national view: map of Bulgaria, backbone between cities, member sites around each city --- */
@@ -262,17 +264,18 @@ function drawNat(svg) {
   /* Sofia: everything in the core view, shown here as one glowing hub */
   const s = C.sof, coreSum = sum(l => l.kind === 'up', 'inNow');
   nd += `<circle cx="${s.x}" cy="${s.y}" r="70" fill="url(#nmHaloV)"/>`;
+  let top = '';             /* cities and their names on the layer above the particles */
   TOPO.cities.forEach(c0 => { const c = C[c0.id], hub = c.hub;
-    nd += `<g class="nmCity ${hub ? 'hub' : ''}"><circle cx="${c.x}" cy="${c.y}" r="${hub ? 13 : 7}" class="ring"/><circle cx="${c.x}" cy="${c.y}" r="${hub ? 7 : 3.5}" class="core"/></g>`;
+    top += `<g class="nmCity ${hub ? 'hub' : ''}"><circle cx="${c.x}" cy="${c.y}" r="${hub ? 13 : 7}" class="ring"/><circle cx="${c.x}" cy="${c.y}" r="${hub ? 7 : 3.5}" class="core"/></g>`;
     const [dx, dy, an] = c.label || (hub ? [-18, 30, 'end'] : [10, -10, 'start']);
-    lb += `<text class="nmCityT ${hub ? 'hub' : ''}" x="${c.x + dx}" y="${c.y + dy}" text-anchor="${an}">${esc(T(c))}</text>`; });
-  lb += `<text class="nmVal" x="${s.x - 18}" y="${s.y + 46}" text-anchor="end">${LT('външен трафик', 'external traffic')} ↓ ${fmtBps(coreSum, 1)}</text>`;
+    top += `<text class="nmCityT ${hub ? 'hub' : ''}" x="${c.x + dx}" y="${c.y + dy}" text-anchor="${an}">${esc(T(c))}</text>`; });
+  top += `<text class="nmVal nmHalo" x="${s.x - 18}" y="${s.y + 46}" text-anchor="end">${LT('външен трафик', 'external traffic')} ↓ ${fmtBps(coreSum, 1)}</text>`;
   /* note on the right */
   const dead = LINKS.filter(l => (l.kind === 'bb' || l.kind === 'site') && (!l.st || l.st.none)).length, all = LINKS.filter(l => l.kind === 'bb' || l.kind === 'site').length;
   lb += `<foreignObject x="${W - 200}" y="60" width="190" height="220"><div xmlns="http://www.w3.org/1999/xhtml" class="nmNote">${L(
     `<b>${all - dead} от ${all}</b> регионални линии имат данни в Cacti. Сивите пунктирни линии не се отчитат там — не значи, че не работят.`,
     `<b>${all - dead} of ${all}</b> regional links have data in Cacti. Grey dashed links are not polled there — it does not mean they are down.`)}</div></foreignObject>`;
-  $('#nmLinks', svg).innerHTML = lk; $('#nmNodes', svg).innerHTML = nd; $('#nmLabels', svg).innerHTML = lb;
+  $('#nmLinks', svg).innerHTML = lk; $('#nmNodes', svg).innerHTML = nd; $('#nmLabels', svg).innerHTML = lb; $('#nmOver').innerHTML = top;
 }
 
 /* ---------- particles ---------- */

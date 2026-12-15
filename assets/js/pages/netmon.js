@@ -25,7 +25,7 @@ function fmtBps(v, short) {
 const pct = v => (v * 100 >= 10 ? (v * 100).toFixed(0) : (v * 100).toFixed(1)).replace('.', lg() === 'bg' ? ',' : '.') + '%';
 const timeStr = t => new Date(t * 1000).toLocaleTimeString(lg() === 'bg' ? 'bg-BG' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
 /* load colour: cyan when idle, through green and amber to red near saturation */
-const STOPS = [[0, [62, 230, 255]], [.05, [71, 240, 162]], [.3, [255, 211, 106]], [.6, [255, 159, 67]], [.85, [255, 77, 109]], [1, [255, 77, 109]]];
+const STOPS = [[0, [71, 240, 162]], [.05, [62, 230, 255]],   /* green = almost empty, then blue */ [.3, [255, 211, 106]], [.6, [255, 159, 67]], [.85, [255, 77, 109]], [1, [255, 77, 109]]];
 function loadColor(u, a = 1) {
   u = Math.max(0, Math.min(1, u || 0)); let i = 0; while (i < STOPS.length - 2 && u > STOPS[i + 1][0]) i++;
   const [u0, c0] = STOPS[i], [u1, c1] = STOPS[i + 1], k = (u - u0) / ((u1 - u0) || 1);
@@ -189,7 +189,8 @@ function spark(s, w, h) {
 
 /* ---------- drawing ---------- */
 let LANES = [];            /* sampled paths for the particles */
-function width(l) { const s = l.st; if (!s || s.none) return 1.4; const v = Math.max(s.inNow, s.outNow); return Math.max(1.6, Math.min(11, 1.2 + Math.log10(1 + v / 1e6) * 2.6)); }
+/* two widths only: 100G links are 2.5 times thicker than all the others */
+function width(l) { return (l.cap >= 100 ? 2.5 : 1) * 2.6; }
 
 function draw() {
   if (!TOPO || !DATA) return;
@@ -238,7 +239,9 @@ function drawCore(svg) {
   TOPO.core.devices.forEach(d => { const [x, y] = dev[d.id], big = d.role === 'hub';
     top += `<g class="nmDev ${big ? 'hub' : ''}"><circle cx="${x}" cy="${y}" r="${big ? 30 : 20}" class="ring"/><circle cx="${x}" cy="${y}" r="${big ? 22 : 14}" class="core"/>
       <text x="${x}" y="${y + 4}" text-anchor="middle" class="nmDevId">${big ? 'BR' : d.id.replace('sf-', '').toUpperCase()}</text></g>`;
-    top += `<text class="nmDevName" x="${x}" y="${y - (big ? 40 : 28)}" text-anchor="middle">${esc(T(d))}</text>`; });
+    /* name positions picked by hand: [dx, dy, anchor] */
+    const [dx, dy, an] = ({ 'sf-br': [-72, -34, 'start'], 'sf-cr-2': [16, -20, 'start'], 'sf-br-1': [-38, 34, 'start'] })[d.id] || [0, -(big ? 40 : 28), 'middle'];
+    top += `<text class="nmDevName" x="${x + dx}" y="${y + dy}" text-anchor="${an}">${esc(T(d))}</text>`; });
   $('#nmLinks', svg).innerHTML = lk; $('#nmNodes', svg).innerHTML = nd; $('#nmLabels', svg).innerHTML = lb; $('#nmOver').innerHTML = top;
 }
 
@@ -258,7 +261,8 @@ function drawNat(svg) {
   /* sites fan out around their city */
   const byCity = {}; LINKS.filter(l => l.kind === 'site').forEach(l => (byCity[l.city] = byCity[l.city] || []).push(l));
   Object.entries(byCity).forEach(([cid, arr]) => { const c = C[cid]; const r = 46, a0 = -Math.PI / 2 - (arr.length - 1) * .32;
-    arr.forEach((l, i) => { const a = a0 + i * .64, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r * .85;
+    arr.forEach((l, i) => { const a = a0 + i * .64, at = (TOPO.sites.find(t => t.g === l.g) || {}).at;   /* 'at': hand-placed offset from the city */
+      const x = at ? c.x + at[0] : c.x + Math.cos(a) * r, y = at ? c.y + at[1] : c.y + Math.sin(a) * r * .85;
       l.path = `M${x.toFixed(1)},${y.toFixed(1)} L${c.x},${c.y}`; l.dir = 1; lk += linkPath(l, l.path, 'site');
       nd += `<circle class="nmSite ${l.st && !l.st.none ? '' : 'none'}" cx="${x}" cy="${y}" r="4" data-g="${l.g}"/>`; }); });
   /* Sofia: everything in the core view, shown here as one glowing hub */
@@ -269,7 +273,9 @@ function drawNat(svg) {
     top += `<g class="nmCity ${hub ? 'hub' : ''}"><circle cx="${c.x}" cy="${c.y}" r="${hub ? 13 : 7}" class="ring"/><circle cx="${c.x}" cy="${c.y}" r="${hub ? 7 : 3.5}" class="core"/></g>`;
     const [dx, dy, an] = c.label || (hub ? [-18, 30, 'end'] : [10, -10, 'start']);
     top += `<text class="nmCityT ${hub ? 'hub' : ''}" x="${c.x + dx}" y="${c.y + dy}" text-anchor="${an}">${esc(T(c))}</text>`; });
-  top += `<text class="nmVal nmHalo" x="${s.x - 18}" y="${s.y + 46}" text-anchor="end">${LT('външен трафик', 'external traffic')} ↓ ${fmtBps(coreSum, 1)}</text>`;
+  const [sx, sy] = TOPO.cities.find(c => c.id === 'sof').label || [-18, 30];   /* the sub-line follows the name */
+  top += `<text class="nmVal nmHalo" x="${Math.min(s.x + sx, s.x - 18)}" y="${s.y + sy + 16}" text-anchor="end">${LT('външен трафик', 'external traffic')}</text>`
+    + `<text class="nmVal nmHalo" x="${Math.min(s.x + sx, s.x - 18)}" y="${s.y + sy + 29}" text-anchor="end">↓ ${fmtBps(coreSum, 1)}</text>`;
   /* note on the right */
   const dead = LINKS.filter(l => (l.kind === 'bb' || l.kind === 'site') && (!l.st || l.st.none)).length, all = LINKS.filter(l => l.kind === 'bb' || l.kind === 'site').length;
   lb += `<foreignObject x="${W - 200}" y="60" width="190" height="220"><div xmlns="http://www.w3.org/1999/xhtml" class="nmNote">${L(

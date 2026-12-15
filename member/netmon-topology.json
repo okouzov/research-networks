@@ -7,28 +7,48 @@
    "en": "Sofia",
    "lon": 23.3219,
    "lat": 42.6977,
-   "hub": true
+   "hub": true,
+   "label": [
+    -5,
+    -17,
+    "end"
+   ]
   },
   {
    "id": "plv",
    "bg": "Пловдив",
    "en": "Plovdiv",
    "lon": 24.7453,
-   "lat": 42.1354
+   "lat": 42.1354,
+   "label": [
+    10,
+    12,
+    "start"
+   ]
   },
   {
    "id": "var",
    "bg": "Варна",
    "en": "Varna",
    "lon": 27.9147,
-   "lat": 43.2141
+   "lat": 43.2141,
+   "label": [
+    10,
+    12,
+    "start"
+   ]
   },
   {
    "id": "rse",
    "bg": "Русе",
    "en": "Ruse",
    "lon": 25.9657,
-   "lat": 43.8356
+   "lat": 43.8356,
+   "label": [
+    10,
+    -1,
+    "start"
+   ]
   },
   {
    "id": "pln",
@@ -37,9 +57,9 @@
    "lon": 24.6067,
    "lat": 43.417,
    "label": [
-    -10,
-    18,
-    "end"
+    37,
+    3,
+    "middle"
    ]
   },
   {
@@ -47,28 +67,48 @@
    "bg": "Велико Търново",
    "en": "Veliko Tarnovo",
    "lon": 25.6172,
-   "lat": 43.0757
+   "lat": 43.0757,
+   "label": [
+    10,
+    6,
+    "start"
+   ]
   },
   {
    "id": "shu",
    "bg": "Шумен",
    "en": "Shumen",
    "lon": 26.9361,
-   "lat": 43.2706
+   "lat": 43.2706,
+   "label": [
+    16,
+    -10,
+    "start"
+   ]
   },
   {
    "id": "gab",
    "bg": "Габрово",
    "en": "Gabrovo",
    "lon": 25.3187,
-   "lat": 42.8742
+   "lat": 42.8742,
+   "label": [
+    10,
+    6,
+    "start"
+   ]
   },
   {
    "id": "blg",
    "bg": "Благоевград",
    "en": "Blagoevgrad",
    "lon": 23.0943,
-   "lat": 42.0209
+   "lat": 42.0209,
+   "label": [
+    10,
+    -1,
+    "start"
+   ]
   },
   {
    "id": "svi",
@@ -84,9 +124,9 @@
    "lon": 24.5333,
    "lat": 43.4667,
    "label": [
-    -10,
-    -10,
-    "end"
+    14,
+    -5,
+    "start"
    ]
   },
   {
@@ -174,12 +214,12 @@
    "a": "sof",
    "b": "rse",
    "g": 1598,
-   "cap": 100,
+   "cap": 10,
    "bg": "Резервен път Русе (Netera)",
    "en": "Ruse backup (Netera)",
    "bend": [
-    25.0,
-    43.95
+    24.5,
+    44.2
    ]
   },
   {
@@ -257,14 +297,22 @@
    "g": 1083,
    "cap": 10,
    "bg": "МУ – Плевен",
-   "en": "Medical University Pleven"
+   "en": "Medical University Pleven",
+   "at": [
+    -14,
+    34
+   ]
   },
   {
    "city": "pln",
    "g": 807,
    "cap": 1,
    "bg": "МУ – Плевен (2)",
-   "en": "Medical University Pleven (2)"
+   "en": "Medical University Pleven (2)",
+   "at": [
+    14,
+    34
+   ]
   },
   {
    "city": "vtr",
@@ -278,7 +326,11 @@
    "g": 1006,
    "cap": 10,
    "bg": "НВУ „Васил Левски“",
-   "en": "Vasil Levski Military University"
+   "en": "Vasil Levski Military University",
+   "at": [
+    23.9,
+    -37.1
+   ]
   },
   {
    "city": "shu",
@@ -341,7 +393,11 @@
    "g": 478,
    "cap": 1,
    "bg": "ЮЗУ „Неофит Рилски“",
-   "en": "South-West University"
+   "en": "South-West University",
+   "at": [
+    -9.4,
+    -39.1
+   ]
   }
  ],
  "core": {
@@ -543,7 +599,7 @@
    {
     "dev": "sf-br",
     "g": 1598,
-    "cap": 100,
+    "cap": 10,
     "bg": "Русе – резервен път",
     "en": "Ruse – backup path"
    },

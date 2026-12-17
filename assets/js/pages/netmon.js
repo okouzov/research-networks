@@ -280,8 +280,8 @@ function drawNat(svg) {
       at[l.g] = [x, y];
       if (!l.noline) { l.path = `M${x.toFixed(1)},${y.toFixed(1)} L${c.x},${c.y}`; l.dir = 1; lk += linkPath(l, l.path, 'site'); }
       nd += `<circle class="nmSite" cx="${x}" cy="${y}" r="4" data-g="${l.g}"/>`; }); });
-  LINKS.filter(l => l.kind === 'loc').forEach(l => { const p = at[l.from], q = at[l.to]; if (!p || !q) return;
-    l.path = `M${p[0].toFixed(1)},${p[1].toFixed(1)} L${q[0].toFixed(1)},${q[1].toFixed(1)}`; l.dir = 1; lk += linkPath(l, l.path, 'site'); });
+  LINKS.filter(l => l.kind === 'loc').forEach(l => { const pt = (g, c) => g ? at[g] : C[c] && [C[c].x, C[c].y], p = pt(l.from, l.a), q = pt(l.to, l.b);   /* between two member circles, or two cities */ if (!p || !q) return;
+    l.path = `M${p[0].toFixed(1)},${p[1].toFixed(1)} L${q[0].toFixed(1)},${q[1].toFixed(1)}`; l.dir = 1; lk += linkPath(l, l.path, l.a ? 'bb' : 'site'); });
   /* Sofia: everything in the core view, shown here as one glowing hub */
   const s = C.sof, coreSum = sum(l => l.kind === 'up', 'inNow');
   nd += `<circle cx="${s.x}" cy="${s.y}" r="70" fill="url(#nmHaloV)"/>`;

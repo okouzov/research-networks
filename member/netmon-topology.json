@@ -127,7 +127,12 @@
    "bg": "Свищов",
    "en": "Svishtov",
    "lon": 25.35,
-   "lat": 43.6167
+   "lat": 43.6167,
+   "label": [
+    0,
+    -13,
+    "middle"
+   ]
   },
   {
    "id": "dmi",
@@ -486,6 +491,14 @@
    "cap": 10,
    "bg": "Русенски университет ↔ Русенски университет (10G)",
    "en": "University of Ruse ↔ University of Ruse (10G)"
+  },
+  {
+   "g": 90008,
+   "a": "rse",
+   "b": "svi",
+   "cap": 100,
+   "bg": "Русе – Свищов",
+   "en": "Ruse – Svishtov"
   }
  ],
  "core": {

@@ -1647,3 +1647,4 @@ html[data-theme=light] .pyInvTable .pyNo{color:#b42323}
 @media (max-width:720px){.pyFilters{grid-template-columns:1fr 1fr}}
 .pyFilters select,.pyFilters input{height:42px;box-sizing:border-box;padding-top:0;padding-bottom:0}
 .pyBarBtns{display:flex;gap:10px;flex-wrap:wrap}
+#pyExpForm .mbCheck{margin:4px 0 0}#pyExpForm .note{margin:12px 0 16px}

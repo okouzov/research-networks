@@ -190,7 +190,8 @@
               <button class="chip" type="button" data-mode="inv"><span lang="bg">Фактури</span><span lang="en">Invoices</span></button>
             </div></div>
           <div class="pyBar"><div class="skTabs mbYears" id="pyYears"></div>
-            <div class="pyBarBtns"><button class="btn" type="button" id="pyImpBtn" title="Внос от файл / Import from a file"><span lang="bg">Внос</span><span lang="en">Import</span></button><input type="file" id="pyImpIn" accept=".json,application/json" hidden>
+            <div class="pyBarBtns"><button class="btn pri" type="button" id="pyExpBtn"><span lang="bg">Експорт за счетоводството</span><span lang="en">Export for accounting</span></button>
+              <button class="btn" type="button" id="pyImpBtn" title="Внос от файл / Import from a file"><span lang="bg">Внос</span><span lang="en">Import</span></button><input type="file" id="pyImpIn" accept=".json,application/json" hidden>
             <button class="btn" type="button" id="pySupBtn"><span lang="bg">Доставчици</span><span lang="en">Suppliers</span></button></div></div>
           <p class="mbOk" id="pyImpMsg" hidden></p>
           <div id="pyMonth">
@@ -303,6 +304,22 @@
     </div>
     <p class="note mbSmall" id="pyCellHint"></p>
     <p class="mbErr" id="pyCellMsg" hidden></p>
+  </form>
+</dialog>
+
+<!-- payments: the ZIP for the accountants -->
+<dialog class="mbDlg pyDlg" id="pyExpDlg">
+  <form class="card" id="pyExpForm" novalidate>
+    <div class="mbDlgHead"><h3><span lang="bg">Експорт за счетоводството · </span><span lang="en">Export for accounting · </span><span id="pyExpYear"></span></h3><button class="mbX" type="button" data-close title="Затвори / Close">✕</button></div>
+    <label class="mbField"><span><span lang="bg">Период</span><span lang="en">Period</span></span>
+      <select name="preset"><option value="y">Цялата година / The whole year</option><option value="q1">I тримесечие / Q1</option><option value="q2">II тримесечие / Q2</option>
+        <option value="q3">III тримесечие / Q3</option><option value="q4">IV тримесечие / Q4</option><option value="c">Друг период / Other period</option></select></label>
+    <div class="mbRow2"><label class="mbField"><span><span lang="bg">От месец</span><span lang="en">From month</span></span><select name="mfrom"></select></label>
+      <label class="mbField"><span><span lang="bg">До месец</span><span lang="en">To month</span></span><select name="mto"></select></label></div>
+    <label class="mbCheck"><input type="checkbox" name="stamp" checked><span></span><span lang="bg">Печат „Платена на: дата“ върху копията на платените фактури</span><span lang="en">Stamp “Платена на: date” (paid on) on the copies of paid invoices</span></label>
+    <p class="note mbSmall"><span lang="bg">Архивът съдържа Excel таблица с всички записи и лист „Липсващи фактури“, както и папка за всеки доставчик с фактурите, преименувани на латиница (например Evolink_2026-11_Noemvri_1000071546.pdf). Печатът се слага само върху копията в архива – качените файлове не се променят.</span><span lang="en">The archive holds an Excel table of all records with a “Missing invoices” sheet, and a folder per supplier with its invoices renamed in Latin letters (e.g. Evolink_2026-11_Noemvri_1000071546.pdf). The stamp goes only on the copies in the archive – the uploaded files are not changed.</span></p>
+    <p class="mbOk" id="pyExpMsg" hidden></p>
+    <div class="mbBtns"><button class="btn pri" type="submit" id="pyExpGo"><span lang="bg">Изтегли ZIP</span><span lang="en">Download the ZIP</span></button></div>
   </form>
 </dialog>
 

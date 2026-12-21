@@ -64,6 +64,152 @@ function cell(s, y, m) {
 const visible = (s, y) => MONTHS.some((_, i) => active(s, ymOf(y, i + 1))) || Object.keys(REC).some(k => k.startsWith(`${s.id}|${y}-`));
 
 /* ---------- view ---------- */
+/* ---------- "Експорт за счетоводството": one ZIP for a year or part of it, built in the browser ----------
+   Plashtania_<from>_<to>/  Plashtania_<from>_<to>.xlsx (all records + a sheet of invoices still missing)
+                            <Supplier>/<Supplier>_<YYYY-MM>_<Month>_<invoice no>[_2].<ext>   (Latin names)
+   Copies of the files of a paid month get a red stamp "Платена на: <date>"; the stored originals are not touched. */
+const LIBS = { JSZip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', PDFLib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js' };
+const need = g => window[g] ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = LIBS[g]; s.onload = ok; s.onerror = () => no({ bg: 'Не можах да заредя нужната библиотека – проверете връзката.', en: 'Could not load a required library – check the connection.' });
+  document.head.appendChild(s);
+});
+const LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u',
+  ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sht', ъ: 'a', ь: 'y', ю: 'yu', я: 'ya' };
+const latin = s => String(s || '').replace(/[а-яА-Я]/g, c => { const l = LAT[c.toLowerCase()] || ''; return c === c.toLowerCase() ? l : l.charAt(0).toUpperCase() + l.slice(1); });
+const slug = (s, max = 60) => latin(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max) || 'x';
+const MONTH_LAT = ['Yanuari', 'Fevruari', 'Mart', 'April', 'May', 'Yuni', 'Yuli', 'Avgust', 'Septemvri', 'Oktomvri', 'Noemvri', 'Dekemvri'];
+
+/* a minimal .xlsx (inline strings, 4 styles: plain, header, money, bold money) */
+const xml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
+function xlsx(zip, sheets) {
+  const put = (n, d) => zip.file(n, d, { createFolders: false });   /* no folder entries inside an .xlsx */
+  const fr = sh => sh.rows.length - (sh.total ? 1 : 0);   /* the filter leaves out a total row */
+  const col = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26);
+  const sheet = sh => {
+    const rows = sh.rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((c, ci) => {
+      if (c == null || c === '') return '';
+      const o = typeof c === 'object' ? c : { v: c }, ref = col(ci) + (ri + 1), st = o.s ? ` s="${o.s}"` : '';
+      return typeof o.v === 'number' ? `<c r="${ref}"${st}><v>${o.v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xml(o.v)}</t></is></c>`;
+    }).join('') + '</row>').join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${sh.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${fr(sh) > 1 ? `<autoFilter ref="A1:${col(sh.cols.length - 1)}${fr(sh)}"/>` : ''}</worksheet>`;
+  };
+  put('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+  put('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  put('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xml(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${sheets.some(s => fr(s) > 1) ? `<definedNames>${sheets.map((s, i) => fr(s) > 1 ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xml(s.name)}'!$A$1:$${col(s.cols.length - 1)}$${fr(s)}</definedName>` : '').join('')}</definedNames>` : ''}</workbook>`);
+  put('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  put('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  sheets.forEach((s, i) => put(`xl/worksheets/sheet${i + 1}.xml`, sheet(s)));
+}
+
+/* the red "Платена на" stamp as a PNG, already tilted */
+function stampPng(date) {
+  const W = 760, H = 230, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.translate(W / 2, H / 2); g.rotate(-6 * Math.PI / 180);
+  const w = 660, h = 150; g.strokeStyle = 'rgba(200,20,30,.9)'; g.fillStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 9;
+  g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 22); g.fill(); g.stroke();
+  g.lineWidth = 3; g.beginPath(); g.roundRect(-w / 2 + 12, -h / 2 + 12, w - 24, h - 24, 14); g.stroke();
+  g.fillStyle = 'rgba(200,20,30,.95)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 50px Arial, "Segoe UI", sans-serif'; g.fillText('ПЛАТЕНА НА: ' + dmy(date), 0, 2);
+  return c;
+}
+const canvasBlob = (c, type, q) => new Promise(ok => c.toBlob(ok, type, q));
+async function stampPdf(bytes, date, png) {
+  const { PDFDocument } = PDFLib, doc = await PDFDocument.load(bytes, { ignoreEncryption: true }), img = await doc.embedPng(png);
+  const page = doc.getPage(0), box = page.getCropBox(), w = Math.min(230, box.width * .42), h = w * 230 / 760, rot = (page.getRotation().angle % 360 + 360) % 360;
+  /* top right of the page as it is shown, also on pages saved rotated */
+  const pos = { 0: [box.x + box.width - w - 18, box.y + box.height - h - 18], 90: [box.x + h + 18, box.y + box.height - w - 18],
+    180: [box.x + w + 18, box.y + h + 18], 270: [box.x + box.width - h - 18, box.y + w + 18] }[rot] || [box.x + box.width - w - 18, box.y + box.height - h - 18];
+  page.drawImage(img, { x: pos[0], y: pos[1], width: w, height: h, rotate: PDFLib.degrees(rot) });
+  return doc.save();
+}
+async function stampImage(blob, date, type) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const st = stampPng(date), w = Math.max(160, c.width * .34), h = w * st.height / st.width, m = c.width * .025;
+    g.drawImage(st, c.width - w - m, m, w, h);
+    return await canvasBlob(c, type, .92);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function expOpen() {
+  const f = $('#pyExpForm'), opt = m => MONTHS.map((n, i) => `<option value="${i + 1}"${i + 1 === m ? ' selected' : ''}>${T(n[0], n[1])}</option>`).join('');
+  $('#pyExpYear').textContent = year;
+  f.preset.value = 'y'; f.mfrom.innerHTML = opt(1); f.mto.innerHTML = opt(12); f.stamp.checked = true;
+  flash($('#pyExpMsg')); $('#pyExpGo').disabled = false; $('#pyExpDlg').showModal();
+}
+function expPreset() {
+  const f = $('#pyExpForm'), p = f.preset.value;
+  if (p === 'y') { f.mfrom.value = 1; f.mto.value = 12; } else if (p[0] === 'q') { const q = +p[1]; f.mfrom.value = q * 3 - 2; f.mto.value = q * 3; }
+}
+async function expRun() {
+  const f = $('#pyExpForm'), box = $('#pyExpMsg'), btn = $('#pyExpGo');
+  let m1 = +f.mfrom.value, m2 = +f.mto.value; if (m1 > m2) [m1, m2] = [m2, m1];
+  const y1 = ymOf(year, m1), y2 = ymOf(year, m2), stamp = f.stamp.checked, base = `Plashtania_${y1}_${y2}`;
+  const say = (bg, e) => flash(box, null, [bg, e]);
+  btn.disabled = true;
+  try {
+    say('Зареждам…', 'Loading…');
+    await need('JSZip'); if (stamp) await need('PDFLib');
+    await api('list');                                     /* the latest data, also what the other operator entered */
+    const rows = [];
+    SUP.forEach(s => { for (let m = m1; m <= m2; m++) { const ym = ymOf(year, m), r = REC[`${s.id}|${ym}`]; if (r) rows.push({ s, m, ym, r }); } });
+    const nFiles = rows.reduce((n, x) => n + (x.r.files || []).length, 0);
+    const zip = new JSZip(), top = zip.folder(base), used = new Set(), problems = [];
+    let done = 0, added = 0;
+    for (const x of rows) {
+      x.names = [];
+      const files = x.r.files || [];
+      for (let i = 0; i < files.length; i++) {
+        const fl = files[i], ext = fl.ext === 'jpeg' ? 'jpg' : fl.ext, dir = slug(x.s.name, 40);
+        let name = `${dir}_${x.ym}_${MONTH_LAT[x.m - 1]}${x.r.inv_no ? '_' + slug(x.r.inv_no, 40) : ''}`, n = 1, full;
+        do { full = `${dir}/${name}${n > 1 ? '_' + n : ''}.${ext}`; n++; } while (used.has(full.toLowerCase()));
+        used.add(full.toLowerCase());
+        say(`Подготвям файл ${done + 1} от ${nFiles}…`, `Preparing file ${done + 1} of ${nFiles}…`);
+        const res = await fetch(fileUrl(fl), { credentials: 'same-origin' });
+        if (!res.ok) { problems.push([x, fl.name, T('файлът не може да бъде изтеглен от сървъра', 'the file could not be downloaded from the server')]); done++; continue; }
+        let data = await res.blob();
+        if (stamp && x.r.paid && x.r.paid_on) {
+          try { data = ext === 'pdf' ? await stampPdf(await data.arrayBuffer(), x.r.paid_on, await (await canvasBlob(stampPng(x.r.paid_on), 'image/png')).arrayBuffer()) : await stampImage(data, x.r.paid_on, ext === 'png' ? 'image/png' : 'image/jpeg'); }
+          catch (e) { problems.push([x, fl.name, T('печатът не можа да се постави – в архива е оригиналът', 'the stamp could not be added – the archive has the original')]); }
+        }
+        top.file(full, data); x.names.push(full.split('/')[1]); done++; added++;
+      }
+    }
+    say('Създавам таблицата…', 'Building the table…');
+    const H = (...a) => a.map(v => ({ v, s: 1 }));
+    const yes = T('да', 'yes'), no = T('не', 'no'), monthTxt = x => `${x.ym} ${T(MONTHS[x.m - 1][0], MONTHS[x.m - 1][1])}`;
+    const main = [H(T('Доставчик', 'Supplier'), T('Клиентски №', 'Customer no.'), T('Месец', 'Month'), T('№ на фактура', 'Invoice no.'), T('Дата на фактура', 'Invoice date'),
+      T('Сума, €', 'Amount, €'), T('Платена', 'Paid'), T('Дата на плащане', 'Payment date'), T('Бележка', 'Note'), T('Файлове в архива', 'Files in the archive'))];
+    let sum = 0;
+    rows.forEach(x => {
+      const a = x.r.amount; if (a != null) sum += +a;
+      main.push([x.s.name, x.s.num || '', monthTxt(x), x.r.inv_no || '', dmy(x.r.inv_date), a == null ? '' : { v: +a, s: 2 }, x.r.paid ? yes : no, dmy(x.r.paid_on), x.r.note || '', x.names.join(', ')]);
+    });
+    main.push([{ v: T('Общо', 'Total'), s: 1 }, '', '', '', '', { v: Math.round(sum * 100) / 100, s: 3 }]);
+    const miss = rows.filter(x => x.s.invoice && x.r.amount != null && !(x.r.files || []).length);
+    const missRows = [H(T('Доставчик', 'Supplier'), T('Месец', 'Month'), T('№ на фактура', 'Invoice no.'), T('Дата на фактура', 'Invoice date'), T('Сума, €', 'Amount, €'), T('Дата на плащане', 'Payment date'), T('Бележка', 'Note'))]
+      .concat(miss.map(x => [x.s.name, monthTxt(x), x.r.inv_no || '', dmy(x.r.inv_date), { v: +x.r.amount, s: 2 }, dmy(x.r.paid_on), x.r.note || '']));
+    const sheets = [{ name: T('Плащания', 'Payments'), total: true, cols: [30, 14, 18, 22, 14, 13, 9, 15, 60, 50], rows: main },
+      { name: T('Липсващи фактури', 'Missing invoices'), cols: [30, 18, 22, 14, 13, 15, 60], rows: missRows }];
+    if (problems.length) sheets.push({ name: T('Проблеми', 'Problems'), cols: [30, 18, 40, 60],
+      rows: [H(T('Доставчик', 'Supplier'), T('Месец', 'Month'), T('Файл', 'File'), T('Проблем', 'Problem'))].concat(problems.map(([x, n, p]) => [x.s.name, monthTxt(x), n, p])) });
+    const book = new JSZip(); xlsx(book, sheets);
+    top.file(`${base}.xlsx`, await book.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    say('Компресирам…', 'Compressing…');
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${base}.zip`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    const mb = blob.size / 1048576, size = mb < 1 ? `${Math.max(1, Math.round(blob.size / 1024))} KB` : `${mb.toFixed(1).replace('.', en() ? '.' : ',')} MB`;
+    say(`Готово: ${base}.zip (${size}) – ${rows.length} записа, ${added} файла, ${miss.length} без фактура${problems.length ? `, ${problems.length} с проблем (вижте листа „Проблеми“)` : ''}.`,
+      `Done: ${base}.zip (${size}) – ${rows.length} records, ${added} files, ${miss.length} without an invoice${problems.length ? `, ${problems.length} with a problem (see the “Problems” sheet)` : ''}.`);
+    redraw();
+  } catch (e) { flash(box, e && e.bg ? e : { bg: 'Експортът не успя: ' + esc(e && e.message || e), en: 'The export failed: ' + esc(e && e.message || e) }); }
+  btn.disabled = false;
+}
+
 RN.payments = { show };
 let wired = false;
 async function show() {
@@ -314,6 +460,12 @@ function wire() {
   /* directory */
   $('#pySupBtn').addEventListener('click', () => { supList(); $('#pySupDlg').showModal(); });
   /* import: a JSON file prepared from a bank statement; first the counts, then (after OK) the real import */
+  $('#pyExpBtn').addEventListener('click', expOpen);
+  $('#pyExpForm').preset.addEventListener('change', expPreset);
+  ['mfrom', 'mto'].forEach(n => $('#pyExpForm')[n].addEventListener('change', () => { $('#pyExpForm').preset.value = 'c'; }));
+  $('#pyExpForm').addEventListener('submit', e => { e.preventDefault(); expRun(); });
+  $('#pyExpDlg').addEventListener('click', e => { if ((e.target.closest('[data-close]') || e.target === $('#pyExpDlg')) && !$('#pyExpGo').disabled) $('#pyExpDlg').close(); });
+  $('#pyExpDlg').addEventListener('cancel', e => { if ($('#pyExpGo').disabled) e.preventDefault(); });
   $('#pyImpBtn').addEventListener('click', () => $('#pyImpIn').click());
   $('#pyImpIn').addEventListener('change', async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;

@@ -46,6 +46,7 @@
           <a href="#upload" data-v="upload" data-op><span lang="bg">Качване на фактури</span><span lang="en">Upload invoices</span></a>
           <a href="#orgs" data-v="orgs" data-op><span lang="bg">Данни за сдружителите</span><span lang="en">Member data</span></a>
           <a href="#balance" data-v="balance" data-op><span lang="bg">Баланс</span><span lang="en">Balance</span></a>
+          <a href="#payments" data-v="payments" data-op><span lang="bg">Плащания</span><span lang="en">Payments</span></a>
           <a href="#tickets" data-v="tickets" data-op><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></a>
           <a href="#mail" data-v="mail" data-op><span lang="bg">Поща</span><span lang="en">E-mail</span></a>
         </nav>
@@ -180,6 +181,23 @@
           </div>
         </div>
 
+        <!-- operator: payments to the association's suppliers (member/payments.php, assets/js/pages/payments.js) -->
+        <div class="mbView" data-v="payments">
+          <div class="mbHead"><h2><span lang="bg">Плащания към доставчици</span><span lang="en">Payments to suppliers</span></h2>
+            <div class="mbModes">
+              <button class="chip on" type="button"><span lang="bg">По месеци</span><span lang="en">By month</span></button>
+              <button class="chip" type="button" disabled title="Предстои / Coming next"><span lang="bg">По контрагент</span><span lang="en">By supplier</span></button>
+            </div></div>
+          <div class="pyBar"><div class="skTabs mbYears" id="pyYears"></div>
+            <button class="btn" type="button" id="pySupBtn"><span lang="bg">Доставчици</span><span lang="en">Suppliers</span></button></div>
+          <p class="note mbSmall pyLegend"><span class="pyLg paid"></span><span lang="bg">платено</span><span lang="en">paid</span>
+            <span class="pyLg open"></span><span lang="bg">има сума, не е платено, в срок</span><span lang="en">amount entered, not paid, on time</span>
+            <span class="pyLg due"></span><span lang="bg">просрочено (месецът е минал)</span><span lang="en">overdue (the month is over)</span>
+            <span class="pyLg none"></span><span lang="bg">няма запис</span><span lang="en">no record</span></p>
+          <div class="card tbl mbTblWrap"><table class="pyTable" id="pyTable"></table></div>
+          <p class="note mbSmall"><span lang="bg">Щракнете върху клетка, за да въведете сума, фактура, „Платена“, дата на плащане и бележка. Всяка промяна се запазва веднага. При посочване се виждат номерът на фактурата и датата на плащане.</span><span lang="en">Click a cell to enter the amount, invoice, “Paid”, payment date and a note. Every change is saved at once. Pointing at a cell shows the invoice number and the payment date.</span></p>
+        </div>
+
         <!-- operator: TechCare requests -->
         <div class="mbView" data-v="tickets">
           <h2><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></h2>
@@ -238,10 +256,59 @@
   </form>
 </dialog>
 
+<!-- payments: one month of one supplier -->
+<dialog class="mbDlg pyDlg" id="pyCellDlg">
+  <form class="card" id="pyCellForm" novalidate>
+    <div class="mbDlgHead"><h3 id="pyCellTitle"></h3><button class="mbX" type="button" data-close title="Затвори / Close">✕</button></div>
+    <div class="pyStateRow"><span class="pyState" id="pyCellState"></span><span class="pySaved" id="pyCellSaved"><span lang="bg">✓ запазено</span><span lang="en">✓ saved</span></span></div>
+    <div class="mbRow2"><label class="mbField"><span><span lang="bg">Сума, €</span><span lang="en">Amount, €</span></span><input name="amount" inputmode="decimal" autocomplete="off"></label>
+      <div class="pyUseExpBox"><button class="btn" type="button" id="pyUseExp" hidden></button></div></div>
+    <div class="mbRow2" id="pyInvRow"><label class="mbField"><span><span lang="bg">Номер на фактурата</span><span lang="en">Invoice number</span></span><input name="inv_no" maxlength="60" autocomplete="off"></label>
+      <label class="mbField"><span><span lang="bg">Дата на фактурата</span><span lang="en">Invoice date</span></span><input name="inv_date" type="date"></label></div>
+    <div class="mbRow2 pyPaidRow"><label class="mbCheck"><input type="checkbox" name="paid"><span></span><b><span lang="bg">Платена</span><span lang="en">Paid</span></b></label>
+      <label class="mbField"><span><span lang="bg">Дата на плащане</span><span lang="en">Payment date</span></span><input name="paid_on" type="date"></label></div>
+    <div class="pyMany" id="pyMany" hidden><b><span lang="bg">Със същото плащане са платени и:</span><span lang="en">The same payment also settles:</span></b>
+      <div class="pyManyList" id="pyManyList"></div><button class="btn" type="button" id="pyManyBtn"><span lang="bg">Отбележи ги като платени</span><span lang="en">Mark them as paid</span></button></div>
+    <label class="mbField"><span><span lang="bg">Бележка</span><span lang="en">Note</span></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+    <p class="note mbSmall" id="pyCellHint"></p>
+    <p class="mbErr" id="pyCellMsg" hidden></p>
+  </form>
+</dialog>
+
+<!-- payments: the supplier directory -->
+<dialog class="mbDlg pyDlg pySupDlg" id="pySupDlg">
+  <div class="card pySupIn">
+    <div class="mbDlgHead"><h3><span lang="bg">Доставчици</span><span lang="en">Suppliers</span></h3><button class="mbX" type="button" data-close title="Затвори / Close">✕</button></div>
+    <p class="mbOk" id="pySupMsg" hidden></p>
+    <div id="pySupListBox">
+      <div class="mbTblWrap"><table class="dtable mbTable pySupTable" id="pySupList"></table></div>
+      <button class="btn pri" type="button" id="pySupAdd"><span lang="bg">+ Добави доставчик</span><span lang="en">+ Add a supplier</span></button>
+    </div>
+    <form id="pySupForm" hidden novalidate>
+      <h4 class="pySupFormTitle" id="pySupFormTitle"></h4>
+      <input type="hidden" name="id">
+      <div class="mbRow2"><label class="mbField"><span><span lang="bg">Наименование</span><span lang="en">Name</span></span><input name="sname" maxlength="120" required></label>
+        <label class="mbField"><span><span lang="bg">Клиентски / договорен номер</span><span lang="en">Customer / contract number</span></span><input name="num" maxlength="60"></label></div>
+      <div class="mbRow2"><label class="mbField"><span><span lang="bg">Периодичност</span><span lang="en">Frequency</span></span><select name="period"><option value="1">Месечно / Monthly</option><option value="3">Тримесечно / Quarterly</option></select></label>
+        <label class="mbField"><span><span lang="bg">Вид сума</span><span lang="en">Amount type</span></span><select name="kind"><option value="var">Променлива / Variable</option><option value="fixed">Фиксирана / Fixed</option></select></label></div>
+      <div class="mbRow2"><label class="mbField" id="pyExpRow"><span><span lang="bg">Очаквана сума, €</span><span lang="en">Expected amount, €</span></span><input name="expected" inputmode="decimal"></label>
+        <label class="mbField"><span><span lang="bg">Краен срок за плащане (ден от месеца)</span><span lang="en">Payment due (day of the month)</span></span><input name="due_day" type="number" min="1" max="31"></label></div>
+      <div class="mbRow2"><label class="mbField"><span><span lang="bg">Активен от</span><span lang="en">Active from</span></span><select name="from"></select></label>
+        <label class="mbField"><span><span lang="bg">Активен до (за деактивиране)</span><span lang="en">Active until (to deactivate)</span></span><select name="to"></select></label></div>
+      <label class="mbCheck pyInvChk"><input type="checkbox" name="invoice"><span></span><span lang="bg">Плаща се с фактура</span><span lang="en">Paid against an invoice</span></label>
+      <label class="mbField"><span><span lang="bg">Бележка</span><span lang="en">Note</span></span><input name="note" maxlength="300"></label>
+      <p class="note mbSmall"><span lang="bg">Месеците преди „Активен от“ и след „Активен до“ остават празни. Деактивиран доставчик не се показва в следващите години, но записите му остават.</span><span lang="en">Months before “Active from” and after “Active until” stay empty. A deactivated supplier is not shown in later years, but its records are kept.</span></p>
+      <div class="mbBtns"><button class="btn pri" type="submit"><span lang="bg">Запази</span><span lang="en">Save</span></button>
+        <button class="btn" type="button" id="pySupBack"><span lang="bg">Назад към списъка</span><span lang="en">Back to the list</span></button></div>
+    </form>
+  </div>
+</dialog>
+
 <div id="shell-footer"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/pages/member.js"></script>
 <script src="assets/js/pages/netmon.js"></script>
+<script src="assets/js/pages/payments.js"></script>
 </body>
 </html>

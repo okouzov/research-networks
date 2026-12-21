@@ -72,7 +72,7 @@ function show(v) {
   $$('#mbNav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   $$('.mbView').forEach(s => s.hidden = s.dataset.v !== v);
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
-  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, monitoring: () => RN.netmon && RN.netmon.show() }[v] || (() => {}))();
+  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
 }
 $('#mbNav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); show(a.dataset.v); });
 

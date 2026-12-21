@@ -1535,3 +1535,66 @@ html[data-theme=light] .nmStage{background:radial-gradient(ellipse at 50% 45%,rg
 .nmWork p{margin:0;font:500 1.1cqi/1.5 var(--fb);color:var(--tx)}
 html[data-theme=light] .nmWork{background:rgba(255,255,255,.96)}
 @media (max-width:1100px){.nmWork{position:static;width:auto;margin-top:12px;gap:16px;padding:16px 18px}.nmWork .wipIco{width:64px;height:64px}.nmWork p{font-size:14px}}
+
+/* ---------- member area: "Плащания" (payments to suppliers) ---------- */
+.mbBody,.mbSide{min-width:0}   /* wide tables scroll inside their card instead of stretching the page */
+.pyBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+.pyBar .mbYears{margin-left:24px}
+.pyLegend{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.pyLg{width:16px;height:16px;border-radius:5px;display:inline-block;border:1.5px solid var(--line2)}
+.pyLg:not(:first-child){margin-left:10px}
+.pyLg.paid,.pyCell.paid{background:rgba(46,160,90,.24);border-color:#2ea05a}
+.pyLg.open,.pyCell.open{background:rgba(160,170,190,.2);border-color:#8a93a6}
+.pyLg.due,.pyCell.due{background:rgba(220,70,70,.22);border-color:#d84646}
+.pyTable{table-layout:fixed;border-collapse:collapse;width:100%;min-width:1180px;font-size:13.5px}
+.pyTable col.cN{width:230px}.pyTable col.cT{width:96px}
+.pyTable th,.pyTable td{padding:4px 3px;border-bottom:1px solid var(--line);vertical-align:middle}
+.pyTable thead th{font:600 12.5px var(--fb);color:var(--mut);text-align:center;padding:8px 2px;text-transform:none;letter-spacing:0}
+.pyTable thead th:first-child{text-align:left;padding-left:10px}
+.pyTable tbody th,.pyTable tfoot th{text-align:left;padding:6px 10px;font:500 14px var(--fb);color:var(--tx);text-transform:none;letter-spacing:0}
+.pyTable tbody th small{display:block;font:500 11px var(--fm);color:var(--dim);margin-top:1px}
+.pyTable .pyT{text-align:right;padding-right:10px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pyTable td.pyC{text-align:center}
+.pyCell{display:block;width:100%;height:34px;border-radius:8px;border:1.5px solid transparent;background:none;color:var(--tx);font:600 13px var(--fb);font-variant-numeric:tabular-nums;cursor:pointer;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pyCell.none{border:1.5px dashed transparent}
+.pyCell.none:hover{border-color:var(--line2);background:rgba(120,170,255,.06)}
+.pyCell.off{cursor:default;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(120,170,255,.05) 5px 10px)}
+.pyCell.paid{color:#5fdc95}.pyCell.due{color:#ff8f8f}
+.pyCell.exp{font-style:italic}
+.pyCell:not(.off):not(.none):hover{filter:brightness(1.25)}
+.pyCell:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+.pyTable tfoot th,.pyTable tfoot td{font-weight:700;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.pyTable tfoot th{text-align:left}
+.pyTable tfoot tr.pyTot>*{border-top:2px solid var(--line2)}
+.pyTable tfoot tr.pyPaid>*{color:#5fdc95;border-bottom:0}
+.pyTable tfoot .pyT{text-align:right}
+html[data-theme=light] .pyLg.paid,html[data-theme=light] .pyCell.paid{background:#d7f3e2}
+html[data-theme=light] .pyLg.open,html[data-theme=light] .pyCell.open{background:#e6e8ed}
+html[data-theme=light] .pyLg.due,html[data-theme=light] .pyCell.due{background:#fbdcdc}
+html[data-theme=light] .pyCell.paid,html[data-theme=light] .pyTable tfoot tr.pyPaid>*{color:#16703c}
+html[data-theme=light] .pyCell.due{color:#b42323}
+.pyDlg{max-width:min(600px,calc(100% - 24px))}
+.pyDlg [hidden],.pyView [hidden]{display:none!important}
+.mbModes .chip:disabled{opacity:.45;cursor:default;pointer-events:none}
+.pyDlg>form,.pyDlg>.card{background:var(--solid);padding:22px 24px;max-height:calc(100vh - 40px);overflow:auto}
+.pyDlg h3 span{color:var(--mut);font-weight:500}
+.pyStateRow{display:flex;align-items:center;gap:12px;margin:-4px 0 14px}
+.pyState{font:600 12.5px var(--fm);padding:4px 10px;border-radius:999px;border:1.5px solid var(--line2)}
+.pyState.paid{background:rgba(46,160,90,.24);border-color:#2ea05a}.pyState.open{background:rgba(160,170,190,.2);border-color:#8a93a6}.pyState.due{background:rgba(220,70,70,.22);border-color:#d84646}
+.pySaved{font:600 12.5px var(--fm);color:var(--gr);opacity:0}
+.pySaved.on{animation:pySaved 2.2s ease}
+@keyframes pySaved{0%,70%{opacity:1}100%{opacity:0}}
+.pyUseExpBox{display:flex;align-items:flex-end;padding-bottom:18px}
+.pyPaidRow{align-items:center}
+.pyPaidRow .mbCheck{color:var(--tx);font-size:15px}
+.pyMany{border:1px dashed var(--line2);border-radius:12px;padding:10px 12px;margin:0 0 16px}
+.pyMany b{font-size:13.5px}
+.pyManyList{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 10px}
+.pySupDlg{max-width:min(1000px,calc(100% - 24px))}
+.pySupTable{min-width:820px;font-size:13.5px}
+.pySupTable td small{display:block;color:var(--dim);font-size:12px}
+.pySupTable tr.off td{opacity:.5}
+.pySupFormTitle{margin:0 0 12px;font-size:17px}
+.pyInvChk{margin:2px 0 14px;color:var(--tx)}
+.btn.sm{padding:6px 12px;font-size:13px}
+@media (max-width:720px){.pyBar .mbYears{margin-left:12px}.pyTable col.cN{width:150px}.pyTable tbody th{font-size:13px}}

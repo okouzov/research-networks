@@ -380,3 +380,42 @@ document.querySelectorAll('.secSwap.secFollow').forEach(box => {
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* ---- visit statistics (member/stats.php): anonymous, no cookies, no external services ----
+   One small request when a page opens and one when it is left (sendBeacon, in the background):
+   which page and tab, language, theme, screen size, where the visitor came from, time actually spent on the page
+   (only while it is in front), how far it was scrolled, which sections were seen and which outside links were clicked.
+   Nothing typed into forms is read. Operators are filtered out on the server. */
+(() => {
+  const page = document.body && document.body.dataset.page;
+  if (!page || !/^https?:$/.test(location.protocol) || navigator.webdriver) return;
+  const URL_ = new URL('member/stats.php?a=hit', location.href).href;
+  const v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const send = o => { try { const b = new Blob([JSON.stringify(Object.assign({ v, p: page }, o))], { type: 'text/plain' });
+    if (!(navigator.sendBeacon && navigator.sendBeacon(URL_, b))) fetch(URL_, { method: 'POST', body: b, keepalive: true, credentials: 'same-origin' }); } catch (e) {} };
+  const RN = window.RN || {};
+  const q = new URLSearchParams(location.search), h = location.hash.slice(1);
+  send({ e: 'start', tab: /^[\w-]{1,40}$/.test(h) ? h : undefined, lang: RN.lang, th: RN.theme, bl: navigator.language,
+    sw: screen.width, sh: screen.height, tp: navigator.maxTouchPoints || 0, ref: document.referrer || undefined,
+    us: q.get('utm_source') || undefined, um: q.get('utm_medium') || undefined, uc: q.get('utm_campaign') || undefined });
+  /* time in front, scroll depth, sections seen, tabs opened, outside links, language switch */
+  let shown = document.visibilityState === 'visible' ? performance.now() : 0, dur = 0, sc = 0, lsw = 0, sent = false;
+  const secs = new Set(), tabs = new Set(), out = [];
+  const depth = () => { const H = document.documentElement.scrollHeight; if (H > 0) sc = Math.max(sc, Math.min(100, Math.round((scrollY + innerHeight) / H * 100))); };
+  addEventListener('scroll', depth, { passive: true }); addEventListener('load', depth); depth();
+  if (page !== 'member' && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && (e.intersectionRatio >= .3 || e.intersectionRect.height >= innerHeight * .5)) { secs.add(e.target.id); io.unobserve(e.target); } }), { threshold: [0, .3, .6] });
+    const watch = () => document.querySelectorAll('section[id]').forEach(s => io.observe(s));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  }
+  document.addEventListener('rn:tab', e => { if (typeof e.detail === 'string') tabs.add(e.detail); });
+  document.addEventListener('rn:lang', () => { lsw = 1; });
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    try { const u = new URL(a.href, location.href); if (/^https?:$/.test(u.protocol) && u.host !== location.host && out.length < 20) out.push(u.href); } catch (x) {} }, true);
+  const end = () => { if (shown) { dur += performance.now() - shown; shown = 0; } if (sent) return; sent = true; depth();
+    send({ e: 'end', dur: Math.round(dur), sc, secs: [...secs], tabs: [...tabs], out, lsw, lang: RN.lang }); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') end(); else { shown = performance.now(); sent = false; } });
+  addEventListener('pagehide', end);
+  /* the member area reports which view is open: RN.stat('mv', {mv}) on a switch, RN.stat('beat', {mv}) once a minute */
+  RN.stat = (e, o) => send(Object.assign({ e }, o));
+})();

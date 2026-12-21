@@ -1648,3 +1648,9 @@ html[data-theme=light] .pyInvTable .pyNo{color:#b42323}
 .pyFilters select,.pyFilters input{height:42px;box-sizing:border-box;padding-top:0;padding-bottom:0}
 .pyBarBtns{display:flex;gap:10px;flex-wrap:wrap}
 #pyExpForm .mbCheck{margin:4px 0 0}#pyExpForm .note{margin:12px 0 16px}
+/* statistics (operators) */
+.stDl{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;margin:0;font-size:14px}
+.stDl dt{color:var(--mut)}
+.stDl dd{margin:0}
+@media (max-width:640px){.stDl{grid-template-columns:1fr}.stDl dd{margin-bottom:6px}}
+.stSrc{color:var(--mut);font-size:12px}.stSrc a{color:inherit}

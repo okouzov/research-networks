@@ -21,8 +21,8 @@ const mb = n => (n / 1048576).toFixed(n < 1048576 ? 2 : 1) + ' MB';
 let ME = null, YEARS = [2026, 2027, 2028, 2029, 2030], ORGS = [];
 
 /* ---------- API ---------- */
-async function api(a, { body, json, get } = {}) {
-  const url = `${API}?a=${a}${get ? '&' + new URLSearchParams(get) : ''}`;
+async function api(a, { body, json, get, url: base } = {}) {
+  const url = `${base || API}?a=${a}${get ? '&' + new URLSearchParams(get) : ''}`;
   const opt = { credentials: 'same-origin', headers: {} };
   if (body || json) { opt.method = 'POST'; opt.headers['X-NRN'] = '1';
     if (json) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(json); } else opt.body = body; }
@@ -45,7 +45,7 @@ const flash = (el, err, ok) => { el.hidden = !(err || ok); el.innerHTML = err ? 
 const busy = (btn, on) => { if (btn) { btn.disabled = on; btn.classList.toggle('busy', on); } };
 
 /* ---------- login / session ---------- */
-function showLogin() { ME = null; $('#mbApp').hidden = true; $('#mbLogin').hidden = false; }
+function showLogin() { ME = null; stTimer(); $('#mbApp').hidden = true; $('#mbLogin').hidden = false; }
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, btn = f.querySelector('button'), err = $('#loginErr');
   if (!f.email.value.trim() || !f.pass.value) { flash(err, { bg: 'Въведете имейл и парола.', en: 'Enter your e-mail and password.' }); return; }
@@ -72,7 +72,8 @@ function show(v) {
   $$('#mbNav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   $$('.mbView').forEach(s => s.hidden = s.dataset.v !== v);
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
-  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
+  if (ME && ME.kind === 'member' && RN.stat) { RN.stat('mv', { mv: v }); stTimer(v); }
+  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, stats: loadStats, monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
 }
 $('#mbNav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); show(a.dataset.v); });
 
@@ -185,7 +186,7 @@ function drawTiles(el, list, year, op) {
     const tools = op ? `<div class="mbThumbTools">${mv}${nx ? `<button class="mbIco" type="button" data-merge="${v.id}" title="${RN.lang === 'en' ? `Merge with the next invoice (${perLabel(nx, true)})` : `Обедини със следващата фактура (${perLabel(nx, false).toLowerCase()})`}">⇥</button>` : ''}<button class="mbIco" type="button" data-amt="${v.id}" title="${RN.lang === 'en' ? 'Correct the amount' : 'Поправи сумата'}">✎</button><button class="mbIco" type="button" data-del="${v.id}" title="${RN.lang === 'en' ? 'Delete the invoice' : 'Изтрий фактурата'}">✕</button></div>` : '';
     const cap = op ? `<div class="mbInvCap">${title}<div class="mbCapRow"><b>${money(v.amount)}</b><label class="mbCheck"><input type="checkbox" data-paid="${v.id}"${v.paid ? ' checked' : ''}><span></span>${L('Платена', 'Paid')}</label></div></div>`
       : `<div class="mbInvCap">${title}<span>${money(v.amount)}</span></div>`;
-    h += `<div class="mbInv has${v.paid ? ' paid' : ''}"><div class="mbThumbWrap"><a class="mbThumb" href="${url}" title="${esc(v.name)}"><canvas data-u="${url}"></canvas>${v.paid ? `<em>${L('Платена', 'Paid')}</em>` : ''}</a>${tools}</div>${cap}</div>`;
+    h += `<div class="mbInv has${v.paid ? ' paid' : ''}"><div class="mbThumbWrap"><a class="mbThumb" href="${url}&open=1" title="${esc(v.name)}"><canvas data-u="${url}"></canvas>${v.paid ? `<em>${L('Платена', 'Paid')}</em>` : ''}</a>${tools}</div>${cap}</div>`;
   }
   el.innerHTML = h;
   el.querySelectorAll('canvas[data-u]').forEach(c => thumb(c, c.dataset.u));
@@ -605,11 +606,36 @@ $('#mailTest').addEventListener('click', async e => {
   busy(btn, false);
 });
 
+/* ---------- statistics ---------- */
+/* a member's open view is reported once a minute while the page is in front (session length in the "Members" dashboard) */
+let ST_T = null;
+function stTimer(v) { clearInterval(ST_T); ST_T = null; if (!v) return;
+  ST_T = setInterval(() => { if (document.visibilityState === 'visible' && ME && ME.kind === 'member') RN.stat('beat', { mv: location.hash.slice(1) || v }); }, 60000); }
+/* stage 1: what has been collected so far */
+const CC_NAME = cc => { try { return new Intl.DisplayNames([RN.lang === 'en' ? 'en' : 'bg'], { type: 'region' }).of(cc); } catch (e) { return cc; } };
+async function loadStats() {
+  const sums = $('#stSums'), info = $('#stInfo'); let d;
+  try { d = await api('status', { url: 'member/stats.php' }); } catch (x) { info.innerHTML = `<p class="mbErr">${L(x.bg, x.en)}</p>`; return; }
+  const t = d.today, nf = n => RN.nf(n, 0, RN.lang);
+  sums.innerHTML = `<div class="mbSum"><span>${L('Прегледи на страници днес', 'Page views today')}</span><b>${nf(t.views)}</b></div>
+    <div class="mbSum"><span>${L('Посетители днес', 'Visitors today')}</span><b>${nf(t.visitors)}</b></div>
+    <div class="mbSum"><span>${L('Сдружители днес', 'Members today')}</span><b>${nf(t.members)}</b></div>`;
+  const PG = Object.fromEntries(RN.PAGES.map(p => [p.id, RN.L(p.bg, p.en)])); PG.member = L('Членска зона', 'Member area');
+  const list = (o, f) => Object.entries(o).slice(0, 10).map(([k, n]) => `${f(k)} – ${nf(n)}`).join(', ') || '—';
+  const day = s => s ? s.split('-').reverse().join('.') : '—';
+  info.innerHTML = `<dl class="stDl">
+    <dt>${L('Събиране от', 'Collecting since')}</dt><dd>${day(d.since)} · ${L('дни със записи', 'days with data')}: ${nf(d.days)} · ${(d.bytes / 1048576).toFixed(2).replace('.', RN.lang === 'en' ? '.' : ',')} MB</dd>
+    <dt>${L('Страници днес', 'Pages today')}</dt><dd>${list(t.pages, k => PG[k] || esc(k))}</dd>
+    <dt>${L('Държави днес', 'Countries today')}</dt><dd>${d.geo ? list(t.countries, k => esc(CC_NAME(k))) + ` <small class="stSrc">· <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a></small>` : L('таблицата с държавите още не е качена', 'the country table is not uploaded yet')}</dd>
+    <dt>${L('Събития от сдружители днес', 'Member events today')}</dt><dd>${nf(t.member_events)}</dd>
+    <dt>${L('Неуспешни опити за вход днес', 'Failed sign-ins today')}</dt><dd>${nf(t.failed)}</dd></dl>`;
+}
+
 /* language switch: redraw the parts built in JS */
 document.addEventListener('rn:lang', () => {
   fillTypes(); if (!ME) return;
   fillProfile(); const v = location.hash.slice(1);
-  if (v === 'invoices') renderInvGrid(); if (v === 'upload') fillUpload(); if (v === 'orgs') drawOrgs(); if (v === 'balance') { if (balMode === 'all') { if (ALL) drawAll(); } else if (BAL.length) loadBalance(); } if (v === 'tickets') loadTickets(); if (v === 'mail') loadMail();
+  if (v === 'invoices') renderInvGrid(); if (v === 'upload') fillUpload(); if (v === 'orgs') drawOrgs(); if (v === 'balance') { if (balMode === 'all') { if (ALL) drawAll(); } else if (BAL.length) loadBalance(); } if (v === 'tickets') loadTickets(); if (v === 'mail') loadMail(); if (v === 'stats') loadStats();
 });
 
 /* start */

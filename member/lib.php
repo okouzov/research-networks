@@ -145,6 +145,38 @@ const NRN_LOCKED_BG = 'Достъпът ви до членската зона о
 const NRN_LOCKED_EN = 'Your access to the member area is not enabled yet. Contact NRN and we will unlock it.';
 function need_op(): array { $w = need_login(); if ($w['kind'] !== 'op') fail('Нямате достъп до тази функция.', 'You do not have access to this function.', 403); return $w; }
 
+/* ---------- visit statistics (see member/stats.php) ----------
+   One line of JSON per event in nrn-storage/stats/YYYY-MM-DD.jsonl (Sofia time). No IP addresses are written.
+   Operators are never counted: a browser in which an operator has signed in carries the cookie "nrnop",
+   and everything from it is dropped, including a member's account opened from it (an operator checking a profile). */
+const NRN_STATS_TZ = 'Europe/Sofia';
+function stats_dir(): string {
+  $d = storage_dir() . '/stats';
+  if (!is_dir($d)) @mkdir($d, 0750, true);
+  return $d;
+}
+function stats_day(?int $t = null): string { return (new DateTime('@' . ($t ?? time())))->setTimezone(new DateTimeZone(NRN_STATS_TZ))->format('Y-m-d'); }
+function is_op_device(): bool { return ($_COOKIE['nrnop'] ?? '') === '1'; }
+function mark_op_device(): void {
+  if (is_op_device()) return;
+  $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+  setcookie('nrnop', '1', ['expires' => time() + 5 * 365 * 86400, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
+  $_COOKIE['nrnop'] = '1';
+}
+/** Appends one event; never throws (statistics must not break the site). */
+function stat_write(array $rec): void {
+  try {
+    $rec = ['ts' => time()] + $rec;
+    @file_put_contents(stats_dir() . '/' . stats_day($rec['ts']) . '.jsonl', json_encode($rec, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+  } catch (Throwable $e) {}
+}
+/** A member's action (login, invoice opened, request sent …): only for members, never from an operator's browser. */
+function stat_member(array $w, string $e, array $extra = []): void {
+  if ($w['kind'] !== 'member' || is_op_device()) return;
+  start_session();
+  stat_write(['e' => $e, 'm' => $w['id'], 'sid' => substr(hash('sha256', session_id()), 0, 10)] + $extra);
+}
+
 /* ---------- uploads ---------- */
 function upload_error(array $f, int $max, string $what_bg, string $what_en): void {
   if (($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) fail("Липсва $what_bg.", "Missing $what_en.");

@@ -1,8 +1,9 @@
 # only the API is served from this folder; lib.php and storage/ are not reachable from the web
-<FilesMatch "^(lib\.php|netmon-topology\.json)$">
+<FilesMatch "^(lib\.php|netmon-topology\.json|country\.bin)$">
   Require all denied
 </FilesMatch>
 RedirectMatch 404 ^/member/storage(/.*)?$
+RedirectMatch 404 ^/member/geo(/.*)?$
 <IfModule mod_php.c>
   php_value upload_max_filesize 25M
   php_value post_max_size 110M

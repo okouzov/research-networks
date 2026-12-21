@@ -88,20 +88,24 @@ case 'login':
   $email = trim($in['email'] ?? ''); $pass = (string)($in['pass'] ?? '');
   $db = read_db(); $acc = find_account($db, $email);
   $hash = $acc ? ($acc['kind'] === 'op' ? $db['users'][$acc['i']]['pass'] : $db['orgs'][$acc['i']]['rep']['pass']) : null;
-  if (!$acc || !$hash || !password_verify($pass, $hash)) { usleep(600000); fail('Грешен имейл или парола.', 'Wrong e-mail or password.', 401); }
+  if (!$acc || !$hash || !password_verify($pass, $hash)) {
+    if (($acc['kind'] ?? '') !== 'op' && !is_op_device() && $email !== '') stat_write(['e' => 'fail', 'em' => mb_substr(lc($email), 0, 80)] + ($acc ? ['m' => $acc['id']] : []));
+    usleep(600000); fail('Грешен имейл или парола.', 'Wrong e-mail or password.', 401); }
   if ($acc['kind'] === 'member' && org_locked($db['orgs'][$acc['i']])) fail(NRN_LOCKED_BG, NRN_LOCKED_EN, 403);
   start_session(); session_regenerate_id(true);
   $_SESSION['who'] = ['kind' => $acc['kind'], 'id' => $acc['id']];
+  if ($acc['kind'] === 'op') mark_op_device(); else stat_member($_SESSION['who'], 'login');
   out(['ok' => true, 'me' => profile_of($db, $_SESSION['who'])]);
 
 case 'logout':
-  start_session(); $_SESSION = []; session_destroy(); out(['ok' => true]);
+  start_session(); if ($w = who()) stat_member($w, 'logout'); $_SESSION = []; session_destroy(); out(['ok' => true]);
 
 case 'me':
   $w = who(); if (!$w) out(['ok' => true, 'me' => null]);
   $db = read_db(); $p = profile_of($db, $w);
   if ($p && $w['kind'] === 'member' && org_locked($db['orgs'][org_index($db, $w['id'])])) $p = null;
   if (!$p) { start_session(); $_SESSION = []; out(['ok' => true, 'me' => null]); }
+  if ($w['kind'] === 'op') mark_op_device();
   out(['ok' => true, 'me' => $p, 'years' => NRN_YEARS]);
 
 /* ---------- own profile ---------- */
@@ -121,6 +125,7 @@ case 'profile':
     else { $i = org_index($db, $w['id']); $db['orgs'][$i]['rep']['name'] = $name; $db['orgs'][$i]['rep']['phone'] = $phone; if ($photoRel) { del_file($db['orgs'][$i]['rep']['photo'] ?? ''); $db['orgs'][$i]['rep']['photo'] = $photoRel; } }
     return profile_of($db, $w);
   });
+  stat_member($w, 'act', ['act' => 'profile']);
   out(['ok' => true, 'me' => $p]);
 
 case 'my_org':
@@ -129,6 +134,7 @@ case 'my_org':
   if ($w['kind'] !== 'member') fail('Нямате достъп до тази функция.', 'You do not have access to this function.', 403);
   $d = details_in($in['details'] ?? null);
   $p = with_db(function (&$db) use ($w, $d) { $i = org_index($db, $w['id']); $db['orgs'][$i]['details'] = $d; return profile_of($db, $w); });
+  stat_member($w, 'act', ['act' => 'org_data']);
   out(['ok' => true, 'me' => $p]);
 
 case 'org_details':
@@ -146,6 +152,7 @@ case 'password':
     if ($w['kind'] === 'op') { foreach ($db['users'] as &$u) if ($u['id'] === $w['id']) { if (!password_verify($cur, $u['pass'])) fail('Текущата парола е грешна.', 'The current password is wrong.'); $u['pass'] = password_hash($new, PASSWORD_DEFAULT); } unset($u); }
     else { $i = org_index($db, $w['id']); if (!password_verify($cur, $db['orgs'][$i]['rep']['pass'] ?? '')) fail('Текущата парола е грешна.', 'The current password is wrong.'); $db['orgs'][$i]['rep']['pass'] = password_hash($new, PASSWORD_DEFAULT); }
   });
+  stat_member($w, 'act', ['act' => 'password']);
   out(['ok' => true]);
 
 /* ---------- invoices ---------- */
@@ -344,6 +351,7 @@ $text
   [$mailed, $why] = send_mail(mail_settings()['to'] ?: NRN_TICKET_TO, 'NRN TechCare: ' . $types[$type] . ($t['org'] ? ' — ' . $t['org'] : ''), $body, $t['email']);
   with_db(function (&$db) use ($tid, $mailed, $why) { foreach ($db['tickets'] as &$x) if ($x['id'] === $tid) { $x['mailed'] = $mailed; $x['mail_error'] = $why; } unset($x); });
   if (!$mailed) error_log('NRN TechCare mail failed: ' . $why);
+  stat_member($w, 'act', ['act' => 'ticket', 'type' => $type]);
   out(['ok' => true, 'id' => $tid, 'mailed' => $mailed]);
 
 /* ---------- e-mail settings (operators) ---------- */
@@ -403,6 +411,7 @@ case 'file':
     $i = inv_index($db, $_GET['id'] ?? ''); if ($i === null) { http_response_code(404); exit; }
     $v = $db['invoices'][$i];
     if ($w['kind'] === 'member' && $v['org'] !== $w['id']) { http_response_code(403); exit; }
+    if (!empty($_GET['open'])) stat_member($w, 'act', ['act' => 'invoice', 'inv' => $v['year'] . '-' . sprintf('%02d', $v['month'])]);
     send_file(storage_dir() . '/' . $v['file'], 'application/pdf', $v['name']);
   }
   if ($kind === 'photo') {

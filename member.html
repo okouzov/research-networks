@@ -47,6 +47,7 @@
           <a href="#orgs" data-v="orgs" data-op><span lang="bg">Данни за сдружителите</span><span lang="en">Member data</span></a>
           <a href="#balance" data-v="balance" data-op><span lang="bg">Баланс</span><span lang="en">Balance</span></a>
           <a href="#payments" data-v="payments" data-op><span lang="bg">Плащания</span><span lang="en">Payments</span></a>
+          <a href="#stats" data-v="stats" data-op><span lang="bg">Статистика</span><span lang="en">Statistics</span></a>
           <a href="#tickets" data-v="tickets" data-op><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></a>
           <a href="#mail" data-v="mail" data-op><span lang="bg">Поща</span><span lang="en">E-mail</span></a>
         </nav>
@@ -220,6 +221,14 @@
             <div class="card tbl mbTblWrap"><table class="dtable mbTable pyInvTable" id="pyInvTable"></table></div>
             <p class="note mbSmall"><span lang="bg">Щракнете върху ред, за да отворите месеца.</span><span lang="en">Click a row to open that month.</span></p>
           </div>
+        </div>
+
+        <!-- operator: visit statistics (member/stats.php). Stage 1: collection status only; the dashboards come next -->
+        <div class="mbView" data-v="stats">
+          <h2><span lang="bg">Статистика</span><span lang="en">Statistics</span></h2>
+          <p class="note mbSmall"><span lang="bg">Данните се събират от всички страници: анонимно за публичните посетители и по име за сдружителите. Вашите посещения като оператори не се броят – и от браузъра, в който сте влизали като оператор, дори ако влезете в профил на сдружител. Таблата „Сайт“ и „Сдружители“ идват в следващия етап.</span><span lang="en">Data is collected from every page: anonymously for public visitors and by name for members. Your own visits as operators are not counted – nor is anything from a browser in which you have signed in as an operator, even if you open a member’s account there. The “Site” and “Members” dashboards come in the next stage.</span></p>
+          <div class="mbSums stSums" id="stSums"></div>
+          <div class="card mbNarrow" id="stInfo"></div>
         </div>
 
         <!-- operator: TechCare requests -->

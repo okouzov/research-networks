@@ -5,6 +5,9 @@
      POST ?a=supplier_save {id?, name, num, period, kind, expected, due_day, invoice, note, from, to}
      POST ?a=record_save   {sup, ym, amount?, inv_no?, inv_date?, paid?, paid_on?, note?}   (only the fields sent change)
      POST ?a=paid_many     {sup, yms[], paid_on}  several months settled by one payment
+     POST ?a=file_add      multipart: sup, ym, files[]   PDF / JPG / PNG up to 20 MB each, up to 10 per month
+     POST ?a=file_del      {sup, ym, fid}
+     GET  ?a=file&id=FID   one attached file (inline)
    A record is keyed "<supplier id>|YYYY-MM"; an empty record is removed. */
 require __DIR__ . '/lib.php';
 
@@ -80,7 +83,11 @@ function py_sup_index(array $p, string $id): int {
 }
 function py_text($v, int $max): string { return mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$v)), 0, $max); }
 /* a record that holds nothing is dropped, so an emptied cell is really empty */
-function py_empty(array $r): bool { return $r['amount'] === null && $r['inv_no'] === '' && $r['inv_date'] === '' && !$r['paid'] && $r['note'] === ''; }
+function py_empty(array $r): bool { return $r['amount'] === null && $r['inv_no'] === '' && $r['inv_date'] === '' && !$r['paid'] && $r['note'] === '' && empty($r['files']); }
+const PY_BLANK = ['amount' => null, 'inv_no' => '', 'inv_date' => '', 'paid' => false, 'paid_on' => '', 'note' => '', 'files' => []];
+const PY_EXT = ['pdf' => ['%PDF-', 'application/pdf'], 'jpg' => ["\xFF\xD8\xFF", 'image/jpeg'], 'jpeg' => ["\xFF\xD8\xFF", 'image/jpeg'], 'png' => ["\x89PNG", 'image/png']];
+const PY_MAX_FILES = 10;
+function py_dir(): string { $d = storage_dir() . '/payments'; if (!is_dir($d)) @mkdir($d, 0750, true); return $d; }
 
 switch ($a) {
 case 'list':
@@ -121,7 +128,7 @@ case 'record_save':
   if (array_key_exists('note', $in)) $chg['note'] = py_text($in['note'], 500);
   $p = with_pay(function (&$p) use ($sup, $ym, $chg) {
     py_sup_index($p, $sup); $k = "$sup|$ym";
-    $r = $chg + ($p['records'][$k] ?? []) + ['amount' => null, 'inv_no' => '', 'inv_date' => '', 'paid' => false, 'paid_on' => '', 'note' => ''];
+    $r = $chg + ($p['records'][$k] ?? []) + PY_BLANK;
     if (!$r['paid']) $r['paid_on'] = '';
     elseif ($r['paid_on'] === '') $r['paid_on'] = date('Y-m-d');
     $r['updated'] = now();
@@ -137,10 +144,55 @@ case 'paid_many':
   $p = with_pay(function (&$p) use ($sup, $yms, $on) {
     py_sup_index($p, $sup);
     foreach ($yms as $ym) { $k = "$sup|$ym";
-      $p['records'][$k] = ['paid' => true, 'paid_on' => $on, 'updated' => now()] + ($p['records'][$k] ?? []) + ['amount' => null, 'inv_no' => '', 'inv_date' => '', 'note' => '']; }
+      $p['records'][$k] = ['paid' => true, 'paid_on' => $on, 'updated' => now()] + ($p['records'][$k] ?? []) + PY_BLANK; }
     return $p;
   });
   py_out($p);
+
+case 'file_add':
+  if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $sup = (string)($_POST['sup'] ?? ''); $ym = py_ym((string)($_POST['ym'] ?? ''));
+  $list = files_list('files');
+  if (!$list) fail('Не е избран файл.', 'No file chosen.');
+  foreach ($list as $f) {
+    upload_error($f, NRN_INVOICE_MAX, 'файлът „' . safe_name($f['name']) . '“', 'file “' . safe_name($f['name']) . '”');
+    $ext = ext_of($f['name']);
+    if (!isset(PY_EXT[$ext])) fail('Разрешени са само PDF, JPG и PNG („' . safe_name($f['name']) . '“).', 'Only PDF, JPG and PNG are allowed (“' . safe_name($f['name']) . '”).');
+    $magic = PY_EXT[$ext][0];
+    if (@file_get_contents($f['tmp_name'], false, null, 0, strlen($magic)) !== $magic) fail('Файлът „' . safe_name($f['name']) . '“ не е истински ' . strtoupper($ext) . '.', 'The file “' . safe_name($f['name']) . '” is not a real ' . strtoupper($ext) . '.');
+  }
+  $p = with_pay(function (&$p) use ($sup, $ym, $list) {
+    py_sup_index($p, $sup); $k = "$sup|$ym";
+    $r = ($p['records'][$k] ?? []) + PY_BLANK;
+    if (count($r['files']) + count($list) > PY_MAX_FILES) fail('Към един месец могат да се прикачат най-много ' . PY_MAX_FILES . ' файла.', 'At most ' . PY_MAX_FILES . ' files can be attached to one month.');
+    foreach ($list as $f) {
+      $ext = ext_of($f['name']); $fid = id();
+      if (!move_uploaded_file($f['tmp_name'], py_dir() . "/$fid.$ext")) fail('Файлът не можа да се запише. Опитайте отново.', 'The file could not be saved. Please try again.');
+      $r['files'][] = ['id' => $fid, 'name' => safe_name($f['name']), 'ext' => $ext, 'size' => (int)$f['size'], 'at' => now()];
+    }
+    $r['updated'] = now(); $p['records'][$k] = $r;
+    return $p;
+  });
+  py_out($p);
+
+case 'file_del':
+  if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $sup = (string)($in['sup'] ?? ''); $ym = py_ym((string)($in['ym'] ?? '')); $fid = (string)($in['fid'] ?? '');
+  $p = with_pay(function (&$p) use ($sup, $ym, $fid) {
+    $k = "$sup|$ym"; $r = $p['records'][$k] ?? null; if (!$r) fail('Записът не е намерен.', 'Record not found.', 404);
+    $r += PY_BLANK; $keep = [];
+    foreach ($r['files'] as $f) { if ($f['id'] === $fid) @unlink(py_dir() . "/{$f['id']}.{$f['ext']}"); else $keep[] = $f; }
+    $r['files'] = $keep; $r['updated'] = now();
+    if (py_empty($r)) unset($p['records'][$k]); else $p['records'][$k] = $r;
+    return $p;
+  });
+  py_out($p);
+
+case 'file':
+  $fid = (string)($_GET['id'] ?? '');
+  foreach (with_pay(fn(&$p) => $p)['records'] as $r) foreach ($r['files'] ?? [] as $f)
+    if ($f['id'] === $fid) send_file(py_dir() . "/{$f['id']}.{$f['ext']}", PY_EXT[$f['ext']][1], $f['name']);
+  http_response_code(404); exit('Not found');
 
 default:
   fail('Непознато действие.', 'Unknown action.', 404);

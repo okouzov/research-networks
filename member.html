@@ -184,18 +184,39 @@
         <!-- operator: payments to the association's suppliers (member/payments.php, assets/js/pages/payments.js) -->
         <div class="mbView" data-v="payments">
           <div class="mbHead"><h2><span lang="bg">Плащания към доставчици</span><span lang="en">Payments to suppliers</span></h2>
-            <div class="mbModes">
-              <button class="chip on" type="button"><span lang="bg">По месеци</span><span lang="en">By month</span></button>
-              <button class="chip" type="button" disabled title="Предстои / Coming next"><span lang="bg">По контрагент</span><span lang="en">By supplier</span></button>
+            <div class="mbModes" id="pyModes">
+              <button class="chip on" type="button" data-mode="month"><span lang="bg">По месеци</span><span lang="en">By month</span></button>
+              <button class="chip" type="button" data-mode="sup"><span lang="bg">По контрагент</span><span lang="en">By supplier</span></button>
+              <button class="chip" type="button" data-mode="inv"><span lang="bg">Фактури</span><span lang="en">Invoices</span></button>
             </div></div>
           <div class="pyBar"><div class="skTabs mbYears" id="pyYears"></div>
             <button class="btn" type="button" id="pySupBtn"><span lang="bg">Доставчици</span><span lang="en">Suppliers</span></button></div>
+          <div id="pyMonth">
           <p class="note mbSmall pyLegend"><span class="pyLg paid"></span><span lang="bg">платено</span><span lang="en">paid</span>
             <span class="pyLg open"></span><span lang="bg">има сума, не е платено, в срок</span><span lang="en">amount entered, not paid, on time</span>
             <span class="pyLg due"></span><span lang="bg">просрочено (месецът е минал)</span><span lang="en">overdue (the month is over)</span>
-            <span class="pyLg none"></span><span lang="bg">няма запис</span><span lang="en">no record</span></p>
+            <span class="pyLg none"></span><span lang="bg">няма запис</span><span lang="en">no record</span>
+            <span class="pyLgIco clip"></span><span lang="bg">има прикачен файл</span><span lang="en">file attached</span>
+            <span class="pyLgIco miss"></span><span lang="bg">липсва фактура</span><span lang="en">invoice missing</span></p>
           <div class="card tbl mbTblWrap"><table class="pyTable" id="pyTable"></table></div>
-          <p class="note mbSmall"><span lang="bg">Щракнете върху клетка, за да въведете сума, фактура, „Платена“, дата на плащане и бележка. Всяка промяна се запазва веднага. При посочване се виждат номерът на фактурата и датата на плащане.</span><span lang="en">Click a cell to enter the amount, invoice, “Paid”, payment date and a note. Every change is saved at once. Pointing at a cell shows the invoice number and the payment date.</span></p>
+          <p class="note mbSmall"><span lang="bg">Щракнете върху клетка, за да въведете сума, фактура, „Платена“, дата на плащане и бележка или да прикачите файлове. Всяка промяна се запазва веднага. При посочване се виждат номерът на фактурата и датата на плащане.</span><span lang="en">Click a cell to enter the amount, invoice, “Paid”, payment date and a note, or to attach files. Every change is saved at once. Pointing at a cell shows the invoice number and the payment date.</span></p>
+          </div>
+          <div id="pySupView" hidden>
+            <label class="mbField mbNarrow"><span><span lang="bg">Доставчик</span><span lang="en">Supplier</span></span><select id="pySupSel"></select></label>
+            <div class="mbSums" id="pySupSums"></div>
+            <div class="pyCards" id="pyCards"></div>
+            <p class="note mbSmall"><span lang="bg">Щракнете върху месец, за да го редактирате или да прикачите фактура.</span><span lang="en">Click a month to edit it or to attach an invoice.</span></p>
+          </div>
+          <div id="pyInvView" hidden>
+            <div class="pyFilters">
+              <label class="mbField"><span><span lang="bg">Година</span><span lang="en">Year</span></span><select id="pyFY"></select></label>
+              <label class="mbField"><span><span lang="bg">Доставчик</span><span lang="en">Supplier</span></span><select id="pyFS"></select></label>
+              <label class="mbField"><span><span lang="bg">Показване</span><span lang="en">Show</span></span><select id="pyFSt"><option value=""></option><option value="file"></option><option value="miss"></option><option value="paid"></option><option value="unpaid"></option></select></label>
+              <label class="mbField"><span><span lang="bg">Търсене (№, бележка, файл)</span><span lang="en">Search (no., note, file)</span></span><input id="pyFQ" type="search" autocomplete="off"></label>
+            </div>
+            <div class="card tbl mbTblWrap"><table class="dtable mbTable pyInvTable" id="pyInvTable"></table></div>
+            <p class="note mbSmall"><span lang="bg">Щракнете върху ред, за да отворите месеца.</span><span lang="en">Click a row to open that month.</span></p>
+          </div>
         </div>
 
         <!-- operator: TechCare requests -->
@@ -270,6 +291,14 @@
     <div class="pyMany" id="pyMany" hidden><b><span lang="bg">Със същото плащане са платени и:</span><span lang="en">The same payment also settles:</span></b>
       <div class="pyManyList" id="pyManyList"></div><button class="btn" type="button" id="pyManyBtn"><span lang="bg">Отбележи ги като платени</span><span lang="en">Mark them as paid</span></button></div>
     <label class="mbField"><span><span lang="bg">Бележка</span><span lang="en">Note</span></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+    <div class="pyFileBox">
+      <b><span lang="bg">Фактура и други файлове</span><span lang="en">Invoice and other files</span></b>
+      <p class="pyFileMiss" id="pyFileMiss" hidden><span lang="bg">Има сума, но липсва фактура.</span><span lang="en">There is an amount, but the invoice is missing.</span></p>
+      <ul class="pyFileList" id="pyFileList"></ul>
+      <label class="pyDrop" id="pyDrop"><input type="file" id="pyFileIn" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+        <span lang="bg">Пуснете файлове тук или <u>изберете</u> · PDF, JPG, PNG до 20 MB</span><span lang="en">Drop files here or <u>choose</u> · PDF, JPG, PNG up to 20 MB</span></label>
+      <p class="mbOk" id="pyFileMsg" hidden></p>
+    </div>
     <p class="note mbSmall" id="pyCellHint"></p>
     <p class="mbErr" id="pyCellMsg" hidden></p>
   </form>

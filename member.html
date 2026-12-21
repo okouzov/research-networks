@@ -223,17 +223,41 @@
           </div>
         </div>
 
-        <!-- operator: visit statistics (member/stats.php). Stage 1: collection status only; the dashboards come next -->
+        <!-- operator: visit statistics (member/stats.php + stats-report.php, assets/js/pages/stats.js) -->
         <div class="mbView" data-v="stats">
-          <h2><span lang="bg">Статистика</span><span lang="en">Statistics</span></h2>
-          <p class="note mbSmall"><span lang="bg">Данните се събират от всички страници: анонимно за публичните посетители и по име за сдружителите. Вашите посещения като оператори не се броят – и от браузъра, в който сте влизали като оператор, дори ако влезете в профил на сдружител. Таблата „Сайт“ и „Сдружители“ идват в следващия етап.</span><span lang="en">Data is collected from every page: anonymously for public visitors and by name for members. Your own visits as operators are not counted – nor is anything from a browser in which you have signed in as an operator, even if you open a member’s account there. The “Site” and “Members” dashboards come in the next stage.</span></p>
-          <div class="mbSums stSums" id="stSums"></div>
-          <div class="card mbNarrow" id="stInfo"></div>
-          <div class="stLogHead"><h3><span lang="bg">Активност на сдружителите</span><span lang="en">Member activity</span></h3>
+          <div class="mbHead"><h2><span lang="bg">Статистика</span><span lang="en">Statistics</span></h2>
+            <div class="mbModes" id="stModes">
+              <button class="chip on" type="button" data-mode="site"><span lang="bg">Сайт</span><span lang="en">Site</span></button>
+              <button class="chip" type="button" data-mode="mem"><span lang="bg">Сдружители</span><span lang="en">Members</span></button>
+              <button class="chip" type="button" data-mode="col"><span lang="bg">Събиране</span><span lang="en">Collection</span></button>
+            </div></div>
+          <div id="stArch"></div>
+          <div class="stBar" id="stBar">
+            <div class="stPer" id="stPer">
+              <button class="chip" type="button" data-p="today"><span lang="bg">Днес</span><span lang="en">Today</span></button>
+              <button class="chip" type="button" data-p="yest"><span lang="bg">Вчера</span><span lang="en">Yesterday</span></button>
+              <button class="chip" type="button" data-p="7"><span lang="bg">7 дни</span><span lang="en">7 days</span></button>
+              <button class="chip on" type="button" data-p="30"><span lang="bg">30 дни</span><span lang="en">30 days</span></button>
+              <button class="chip" type="button" data-p="month"><span lang="bg">Този месец</span><span lang="en">This month</span></button>
+              <button class="chip" type="button" data-p="365"><span lang="bg">12 месеца</span><span lang="en">12 months</span></button>
+              <span class="stRange"><input type="date" id="stFrom" aria-label="От / From"><span>–</span><input type="date" id="stTo" aria-label="До / To"></span>
+            </div>
+            <button class="btn" type="button" id="stXls"><span lang="bg">Изтегли в Excel</span><span lang="en">Download Excel</span></button>
+          </div>
+          <div id="stSite"></div>
+          <div id="stMem" hidden>
+            <div id="stMemBody"></div>
+          <div class="stLogHead" id="stLogHead"><h3><span lang="bg">Хронология</span><span lang="en">Timeline</span></h3>
             <div class="stLogSel"><label class="mbField"><span><span lang="bg">Сдружител</span><span lang="en">Member</span></span><select id="stOrg"></select></label>
             <label class="mbField"><span><span lang="bg">Ден</span><span lang="en">Day</span></span><select id="stDay"></select></label></div></div>
           <div class="card tbl mbTblWrap"><table class="dtable mbTable stLog" id="stLog"></table></div>
-          <p class="note mbSmall"><span lang="bg">Всяко влизане, отворен раздел, отворена фактура, изпратена заявка, промяна на данни и неуспешен опит за вход. При публичните страници в скоби е времето, през което страницата е била пред очите на сдружителя. Подробното табло „Сдружители“ идва в етап 3.</span><span lang="en">Every sign-in, view opened, invoice opened, request sent, data change and failed sign-in. For public pages, the time the page was in front of the member is in brackets. The full “Members” dashboard comes in stage 3.</span></p>
+          <p class="note mbSmall"><span lang="bg">Всяко влизане, отворен раздел, отворена фактура, изпратена заявка, промяна на данни и неуспешен опит за вход. При публичните страници в скоби е времето, през което страницата е била пред очите на сдружителя.</span><span lang="en">Every sign-in, view opened, invoice opened, request sent, data change and failed sign-in. For public pages, the time the page was in front of the member is in brackets.</span></p>
+          </div>
+          <div id="stCol" hidden>
+          <p class="note mbSmall"><span lang="bg">Данните се събират от всички страници: анонимно за публичните посетители и по име за сдружителите. Вашите посещения като оператори не се броят – и от браузъра, в който сте влизали като оператор, дори ако влезете в профил на сдружител. Суровите записи се пазят 12 месеца; по-старите месеци се събират в архив за сваляне (горе се появява жълта лента).</span><span lang="en">Data is collected from every page: anonymously for public visitors and by name for members. Your own visits as operators are not counted – nor is anything from a browser in which you have signed in as an operator, even if you open a member’s account there. The raw records are kept for 12 months; older months are packed into an archive to download (a yellow bar appears at the top).</span></p>
+          <div class="mbSums stSums" id="stSums"></div>
+          <div class="card mbNarrow" id="stInfo"></div>
+          </div>
         </div>
 
         <!-- operator: TechCare requests -->
@@ -372,5 +396,6 @@
 <script src="assets/js/pages/member.js"></script>
 <script src="assets/js/pages/netmon.js"></script>
 <script src="assets/js/pages/payments.js"></script>
+<script src="assets/js/pages/stats.js"></script>
 </body>
 </html>

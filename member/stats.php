@@ -2,7 +2,9 @@
 /* NRN BG — visit statistics: collection (stage 1).
      POST ?a=hit      one event from a page (sent with navigator.sendBeacon as text/plain JSON, so no custom header)
                       {e:'start'|'end'|'mv'|'beat', v:view id, p:page, …}  ->  204, nothing to read
-     GET  ?a=status   operators: what has been collected so far (until the dashboards of stage 2)
+     GET  ?a=status   operators: what has been collected so far ("Събиране")
+     GET  ?a=mlog     operators: member events by day / member ("Хронология")
+     GET  ?a=site | members | archive_get, POST ?a=archive_del   see stats-report.php
    Public visitors stay anonymous: no cookies are set, no IP address is written. A visitor is told apart only
    within one day, by a hash of (IP + browser + a random salt that changes every day and is then deleted).
    Operators are never counted (see is_op_device in lib.php); bots and automated browsers are dropped. */
@@ -59,6 +61,9 @@ if ($a === 'mlog') {
   $members = []; foreach ($db['orgs'] as $o) if (($o['rep']['email'] ?? '') !== '') $members[] = ['id' => $o['id'], 'name' => $o['name']];
   out(['ok' => true, 'day' => $day, 'org' => $org, 'days' => array_slice($days, 0, 90), 'members' => $members, 'events' => array_slice($list, -3000)]);
 }
+
+/* the dashboards ("Сайт", "Сдружители") and the yearly archive */
+if (in_array($a, ['site', 'members', 'archive_get', 'archive_del'], true)) { define('NRN_STATS', 1); require __DIR__ . '/stats-report.php'; }
 
 if ($a !== 'hit' || $_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(404); exit; }
 

@@ -1,5 +1,5 @@
 # only the API is served from this folder; lib.php and storage/ are not reachable from the web
-<FilesMatch "^(lib\.php|netmon-topology\.json|country\.bin)$">
+<FilesMatch "^(lib\.php|netmon-topology\.json|country\.bin|stats-report\.php)$">
   Require all denied
 </FilesMatch>
 RedirectMatch 404 ^/member/storage(/.*)?$

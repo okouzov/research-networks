@@ -101,6 +101,10 @@ function xlsx(zip, sheets) {
   sheets.forEach((s, i) => put(`xl/worksheets/sheet${i + 1}.xml`, sheet(s)));
 }
 
+/* shared with the statistics: RN.xlsxBlob([{name, cols, rows, total?}]) -> Promise of an .xlsx Blob */
+RN.xlsxBlob = async sheets => { await need('JSZip'); const z = new JSZip(); xlsx(z, sheets);
+  return z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); };
+
 /* the red "Платена на" stamp as a PNG, already tilted */
 function stampPng(date) {
   const W = 760, H = 230, c = document.createElement('canvas'); c.width = W; c.height = H;

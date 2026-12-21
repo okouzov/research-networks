@@ -73,7 +73,7 @@ function show(v) {
   $$('.mbView').forEach(s => s.hidden = s.dataset.v !== v);
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   if (ME && ME.kind === 'member' && RN.stat) { RN.stat('mv', { mv: v }); stTimer(v); }
-  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, stats: loadStats, monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
+  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, stats: () => RN.stats && RN.stats.show(), monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
 }
 $('#mbNav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); show(a.dataset.v); });
 
@@ -620,70 +620,11 @@ function lastLogin(iso) {
 let ST_T = null;
 function stTimer(v) { clearInterval(ST_T); ST_T = null; if (!v) return;
   ST_T = setInterval(() => { if (document.visibilityState === 'visible' && ME && ME.kind === 'member') RN.stat('beat', { mv: location.hash.slice(1) || v }); }, 60000); }
-/* stage 1: what has been collected so far */
-const CC_NAME = cc => { try { return new Intl.DisplayNames([RN.lang === 'en' ? 'en' : 'bg'], { type: 'region' }).of(cc); } catch (e) { return cc; } };
-async function loadStats() {
-  loadMlog();
-  const sums = $('#stSums'), info = $('#stInfo'); let d;
-  try { d = await api('status', { url: 'member/stats.php' }); } catch (x) { info.innerHTML = `<p class="mbErr">${L(x.bg, x.en)}</p>`; return; }
-  const t = d.today, nf = n => RN.nf(n, 0, RN.lang);
-  sums.innerHTML = `<div class="mbSum"><span>${L('Прегледи на страници днес', 'Page views today')}</span><b>${nf(t.views)}</b></div>
-    <div class="mbSum"><span>${L('Посетители днес', 'Visitors today')}</span><b>${nf(t.visitors)}</b></div>
-    <div class="mbSum"><span>${L('Сдружители днес', 'Members today')}</span><b>${nf(t.members)}</b></div>`;
-  const PG = Object.fromEntries(RN.PAGES.map(p => [p.id, RN.L(p.bg, p.en)])); PG.member = L('Членска зона', 'Member area');
-  const list = (o, f) => Object.entries(o).slice(0, 10).map(([k, n]) => `${f(k)} – ${nf(n)}`).join(', ') || '—';
-  const day = s => s ? s.split('-').reverse().join('.') : '—';
-  info.innerHTML = `<dl class="stDl">
-    <dt>${L('Събиране от', 'Collecting since')}</dt><dd>${day(d.since)} · ${L('дни със записи', 'days with data')}: ${nf(d.days)} · ${(d.bytes / 1048576).toFixed(2).replace('.', RN.lang === 'en' ? '.' : ',')} MB</dd>
-    <dt>${L('Страници днес', 'Pages today')}</dt><dd>${list(t.pages, k => PG[k] || esc(k))}</dd>
-    <dt>${L('Държави днес', 'Countries today')}</dt><dd>${d.geo ? list(t.countries, k => esc(CC_NAME(k))) + ` <small class="stSrc">· <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a></small>` : L('таблицата с държавите още не е качена', 'the country table is not uploaded yet')}</dd>
-    <dt>${L('Събития от сдружители днес', 'Member events today')}</dt><dd>${nf(t.member_events)}</dd>
-    <dt>${L('Неуспешни опити за вход днес', 'Failed sign-ins today')}</dt><dd>${nf(t.failed)}</dd></dl>`;
-}
-
-/* member activity of one day (simple list until the "Members" dashboard) */
-const ST_VIEWS = { profile: ['Профил', 'Profile'], invoices: ['Фактури и вноски', 'Invoices & fees'], monitoring: ['Мониторинг и трафик', 'Monitoring & traffic'], techcare: ['NRN TechCare', 'NRN TechCare'] };
-const ST_ACTS = { profile: ['Промени профила си', 'Changed the profile'], org_data: ['Промени данните на организацията', 'Changed the organisation data'], password: ['Смени паролата си', 'Changed the password'] };
-let ST_DAY = '', ST_ORG = '';
-const stDur = ms => { const s = Math.round(ms / 1000), m = Math.floor(s / 60);
-  return m ? L(`${m} мин ${s % 60} с`, `${m} min ${s % 60} s`) : L(`${s} с`, `${s} s`); };
-function stWhat(x) {
-  const PG = Object.fromEntries(RN.PAGES.map(p => [p.id, [p.bg, p.en]]));
-  switch (x.e) {
-    case 'login': return L('Влезе в членската зона', 'Signed in');
-    case 'logout': return L('Излезе', 'Signed out');
-    case 'fail': return L('Неуспешен опит за вход', 'Failed sign-in') + (x.em ? ` <small class="stSrc">(${esc(x.em)})</small>` : '');
-    case 'mv': { const v = ST_VIEWS[x.mv] || [x.mv, x.mv]; return L(`Отвори „${esc(v[0])}“`, `Opened “${esc(v[1])}”`); }
-    case 'start': { const p = PG[x.p] || [x.p, x.p]; return L(`Гледа публичната страница „${esc(p[0])}“`, `Viewed the public page “${esc(p[1])}”`) + (x.dur != null ? ` <small class="stSrc">(${stDur(x.dur)})</small>` : ''); }
-    case 'act':
-      if (x.act === 'invoice') { const [y, m] = (x.inv || '').split('-'); return L(`Отвори фактура за ${MONTHS[+m - 1] ? MONTHS[+m - 1][0].toLowerCase() : m} ${y}`, `Opened the invoice for ${MONTHS[+m - 1] ? MONTHS[+m - 1][1] : m} ${y}`); }
-      if (x.act === 'ticket') { const t = TYPES[x.type] || ['', '']; return L(`Изпрати заявка TechCare (${t[0].toLowerCase()})`, `Sent a TechCare request (${t[1].toLowerCase()})`); }
-      return ST_ACTS[x.act] ? L(...ST_ACTS[x.act]) : esc(x.act);
-  }
-  return esc(x.e);
-}
-async function loadMlog() {
-  const tb = $('#stLog'); let d;
-  try { d = await api('mlog', { url: 'member/stats.php', get: Object.assign(ST_DAY ? { day: ST_DAY } : {}, ST_ORG ? { org: ST_ORG } : {}) }); } catch (x) { tb.innerHTML = `<tr><td>${L(x.bg, x.en)}</td></tr>`; return; }
-  ST_DAY = d.day; ST_ORG = d.org;
-  $('#stOrg').innerHTML = `<option value="">${RN.lang === 'en' ? 'All members' : 'Всички сдружители'}</option>` + d.members.slice().sort((a, b) => a.name.localeCompare(b.name, 'bg')).map(m => `<option value="${m.id}"${m.id === d.org ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
-  $('#stDay').innerHTML = `<option value="all"${d.day === 'all' ? ' selected' : ''}>${RN.lang === 'en' ? 'All days' : 'Всички дни'}</option>`
-    + (d.days.length ? d.days : [d.day]).filter(x => x !== 'all').map(x => `<option value="${x}"${x === d.day ? ' selected' : ''}>${x.split('-').reverse().join('.')}</option>`).join('');
-  const many = d.day === 'all';
-  const hm = ts => { const P = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Sofia', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ts * 1000)).map(x => [x.type, x.value]));
-    return (many ? `${P.day}.${P.month} ` : '') + `${P.hour}:${P.minute}`; };
-  tb.innerHTML = `<thead><tr><th>${many ? L('Ден и час', 'Day and time') : L('Час', 'Time')}</th><th>${L('Сдружител', 'Member')}</th><th>${L('Какво', 'What')}</th></tr></thead><tbody>`
-    + (d.events.length ? d.events.slice().reverse().map(x => `<tr${x.e === 'fail' ? ' class="stFail"' : ''}><td>${hm(x.ts)}</td><td>${esc(x.org || '—')}</td><td>${stWhat(x)}</td></tr>`).join('')
-      : `<tr><td colspan="3" class="note">${many ? L('Няма записана активност.', 'No activity recorded.') : L('Няма активност за този ден.', 'No activity on this day.')}</td></tr>`) + '</tbody>';
-}
-$('#stDay').addEventListener('change', e => { ST_DAY = e.target.value; loadMlog(); });
-$('#stOrg').addEventListener('change', e => { ST_ORG = e.target.value; loadMlog(); });
-
 /* language switch: redraw the parts built in JS */
 document.addEventListener('rn:lang', () => {
   fillTypes(); if (!ME) return;
   fillProfile(); const v = location.hash.slice(1);
-  if (v === 'invoices') renderInvGrid(); if (v === 'upload') fillUpload(); if (v === 'orgs') drawOrgs(); if (v === 'balance') { if (balMode === 'all') { if (ALL) drawAll(); } else if (BAL.length) loadBalance(); } if (v === 'tickets') loadTickets(); if (v === 'mail') loadMail(); if (v === 'stats') loadStats();
+  if (v === 'invoices') renderInvGrid(); if (v === 'upload') fillUpload(); if (v === 'orgs') drawOrgs(); if (v === 'balance') { if (balMode === 'all') { if (ALL) drawAll(); } else if (BAL.length) loadBalance(); } if (v === 'tickets') loadTickets(); if (v === 'mail') loadMail();
 });
 
 /* start */

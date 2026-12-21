@@ -50,7 +50,7 @@ $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, btn = f.querySelector('button'), err = $('#loginErr');
   if (!f.email.value.trim() || !f.pass.value) { flash(err, { bg: 'Въведете имейл и парола.', en: 'Enter your e-mail and password.' }); return; }
   busy(btn, true);
-  try { const d = await api('login', { json: { email: f.email.value, pass: f.pass.value } }); f.pass.value = ''; flash(err); await enter(d.me); }
+  try { const d = await api('login', { json: { email: f.email.value, pass: f.pass.value } }); f.pass.value = ''; flash(err); await enter(d.me); if (d.me.kind === 'op') lastLogin(d.prev_login); }
   catch (x) { flash(err, x); }
   busy(btn, false);
 });
@@ -605,6 +605,15 @@ $('#mailTest').addEventListener('click', async e => {
   catch (x) { msg(f, x); }
   busy(btn, false);
 });
+
+/* operators only: right after signing in, when they last signed in before */
+function lastLogin(iso) {
+  const t = iso && new Date(iso);
+  if (!t || isNaN(t)) { RN.toast(L('Няма записано предишно влизане. От днес то ще се показва тук.', 'No earlier sign-in is on record. From now on it will be shown here.'), 9000); return; }
+  const P = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Sofia', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t).map(x => [x.type, x.value]));
+  const day = `${P.day}.${P.month}.${P.year}`, hm = `${P.hour}:${P.minute}`;
+  RN.toast(L(`Последно влизане: <b>${day} в ${hm} ч.</b>`, `Last sign-in: <b>${day} at ${hm}</b>`), 9000);
+}
 
 /* ---------- statistics ---------- */
 /* a member's open view is reported once a minute while the page is in front (session length in the "Members" dashboard) */

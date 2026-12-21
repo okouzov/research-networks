@@ -94,8 +94,13 @@ case 'login':
   if ($acc['kind'] === 'member' && org_locked($db['orgs'][$acc['i']])) fail(NRN_LOCKED_BG, NRN_LOCKED_EN, 403);
   start_session(); session_regenerate_id(true);
   $_SESSION['who'] = ['kind' => $acc['kind'], 'id' => $acc['id']];
-  if ($acc['kind'] === 'op') mark_op_device(); else stat_member($_SESSION['who'], 'login');
-  out(['ok' => true, 'me' => profile_of($db, $_SESSION['who'])]);
+  $prev = null;
+  if ($acc['kind'] === 'op') {
+    mark_op_device();
+    /* operators are told when they last signed in (a quick check that nobody else used the account) */
+    $prev = with_db(function (&$db) use ($acc) { foreach ($db['users'] as &$u) if ($u['id'] === $acc['id']) { $p = $u['last_login'] ?? null; $u['last_login'] = now(); return $p; } return null; });
+  } else stat_member($_SESSION['who'], 'login');
+  out(['ok' => true, 'me' => profile_of($db, $_SESSION['who'])] + ($acc['kind'] === 'op' ? ['prev_login' => $prev] : []));
 
 case 'logout':
   start_session(); if ($w = who()) stat_member($w, 'logout'); $_SESSION = []; session_destroy(); out(['ok' => true]);

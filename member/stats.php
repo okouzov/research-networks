@@ -32,18 +32,21 @@ if ($a === 'status') {
       'failed' => $t['fail'], 'pages' => $t['pages'], 'countries' => $t['cc']]]);
 }
 
-/* operators: every member event of one day, oldest first (until the "Members" dashboard of stage 3).
+/* operators: member events, oldest first (until the "Members" dashboard of stage 3).
+   ?day=YYYY-MM-DD (default: the latest day) or day=all (every day kept, newest 3000 events); ?org=ID for one member.
    Heartbeats are left out; a public page a member viewed gets the time spent on it from its "end" event. */
 if ($a === 'mlog') {
   need_op();
   $days = array_map(fn($f) => basename($f, '.jsonl'), glob(stats_dir() . '/????-??-??.jsonl') ?: []);
   rsort($days);
-  $day = $_GET['day'] ?? ''; if (!in_array($day, $days, true)) $day = $days[0] ?? stats_day();
+  $day = $_GET['day'] ?? ''; if ($day !== 'all' && !in_array($day, $days, true)) $day = $days[0] ?? stats_day();
+  $org = (string)($_GET['org'] ?? '');
   $db = read_db(); $orgs = array_column($db['orgs'], 'name', 'id');
   $list = []; $byV = [];
-  $f = stats_dir() . "/$day.jsonl";
-  if (is_file($f)) foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
+  foreach ($day === 'all' ? array_reverse($days) : [$day] as $d) { $f = stats_dir() . "/$d.jsonl"; if (is_file($f))
+  foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
     $r = json_decode($l, true); if (!$r || ($r['e'] !== 'fail' && empty($r['m']))) continue;
+    if ($org !== '' && ($r['m'] ?? '') !== $org) continue;
     $e = $r['e'];
     if ($e === 'beat' || ($e === 'start' && $r['p'] === 'member')) continue;
     if ($e === 'end') { if (isset($byV[$r['v']]) && isset($r['dur'])) $list[$byV[$r['v']]]['dur'] = $r['dur']; continue; }
@@ -51,8 +54,10 @@ if ($a === 'mlog') {
     foreach (['mv', 'p', 'act', 'inv', 'type', 'em'] as $k) if (isset($r[$k])) $x[$k] = $r[$k];
     if ($e === 'start') $byV[$r['v']] = count($list);
     $list[] = $x;
-  }
-  out(['ok' => true, 'day' => $day, 'days' => array_slice($days, 0, 90), 'events' => $list]);
+  } }
+  /* the members to choose from: every organisation with a representative, by name */
+  $members = []; foreach ($db['orgs'] as $o) if (($o['rep']['email'] ?? '') !== '') $members[] = ['id' => $o['id'], 'name' => $o['name']];
+  out(['ok' => true, 'day' => $day, 'org' => $org, 'days' => array_slice($days, 0, 90), 'members' => $members, 'events' => array_slice($list, -3000)]);
 }
 
 if ($a !== 'hit' || $_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(404); exit; }

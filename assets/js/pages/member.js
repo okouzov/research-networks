@@ -644,7 +644,7 @@ async function loadStats() {
 /* member activity of one day (simple list until the "Members" dashboard) */
 const ST_VIEWS = { profile: ['Профил', 'Profile'], invoices: ['Фактури и вноски', 'Invoices & fees'], monitoring: ['Мониторинг и трафик', 'Monitoring & traffic'], techcare: ['NRN TechCare', 'NRN TechCare'] };
 const ST_ACTS = { profile: ['Промени профила си', 'Changed the profile'], org_data: ['Промени данните на организацията', 'Changed the organisation data'], password: ['Смени паролата си', 'Changed the password'] };
-let ST_DAY = '';
+let ST_DAY = '', ST_ORG = '';
 const stDur = ms => { const s = Math.round(ms / 1000), m = Math.floor(s / 60);
   return m ? L(`${m} мин ${s % 60} с`, `${m} min ${s % 60} s`) : L(`${s} с`, `${s} s`); };
 function stWhat(x) {
@@ -664,15 +664,20 @@ function stWhat(x) {
 }
 async function loadMlog() {
   const tb = $('#stLog'); let d;
-  try { d = await api('mlog', { url: 'member/stats.php', get: ST_DAY ? { day: ST_DAY } : {} }); } catch (x) { tb.innerHTML = `<tr><td>${L(x.bg, x.en)}</td></tr>`; return; }
-  ST_DAY = d.day;
-  $('#stDay').innerHTML = (d.days.length ? d.days : [d.day]).map(x => `<option value="${x}"${x === d.day ? ' selected' : ''}>${x.split('-').reverse().join('.')}</option>`).join('');
-  const hm = ts => new Date(ts * 1000).toLocaleTimeString('en-GB', { timeZone: 'Europe/Sofia', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  tb.innerHTML = `<thead><tr><th>${L('Час', 'Time')}</th><th>${L('Сдружител', 'Member')}</th><th>${L('Какво', 'What')}</th></tr></thead><tbody>`
+  try { d = await api('mlog', { url: 'member/stats.php', get: Object.assign(ST_DAY ? { day: ST_DAY } : {}, ST_ORG ? { org: ST_ORG } : {}) }); } catch (x) { tb.innerHTML = `<tr><td>${L(x.bg, x.en)}</td></tr>`; return; }
+  ST_DAY = d.day; ST_ORG = d.org;
+  $('#stOrg').innerHTML = `<option value="">${RN.lang === 'en' ? 'All members' : 'Всички сдружители'}</option>` + d.members.slice().sort((a, b) => a.name.localeCompare(b.name, 'bg')).map(m => `<option value="${m.id}"${m.id === d.org ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
+  $('#stDay').innerHTML = `<option value="all"${d.day === 'all' ? ' selected' : ''}>${RN.lang === 'en' ? 'All days' : 'Всички дни'}</option>`
+    + (d.days.length ? d.days : [d.day]).filter(x => x !== 'all').map(x => `<option value="${x}"${x === d.day ? ' selected' : ''}>${x.split('-').reverse().join('.')}</option>`).join('');
+  const many = d.day === 'all';
+  const hm = ts => { const P = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Sofia', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ts * 1000)).map(x => [x.type, x.value]));
+    return (many ? `${P.day}.${P.month} ` : '') + `${P.hour}:${P.minute}`; };
+  tb.innerHTML = `<thead><tr><th>${many ? L('Ден и час', 'Day and time') : L('Час', 'Time')}</th><th>${L('Сдружител', 'Member')}</th><th>${L('Какво', 'What')}</th></tr></thead><tbody>`
     + (d.events.length ? d.events.slice().reverse().map(x => `<tr${x.e === 'fail' ? ' class="stFail"' : ''}><td>${hm(x.ts)}</td><td>${esc(x.org || '—')}</td><td>${stWhat(x)}</td></tr>`).join('')
-      : `<tr><td colspan="3" class="note">${L('Няма активност на сдружители за този ден.', 'No member activity on this day.')}</td></tr>`) + '</tbody>';
+      : `<tr><td colspan="3" class="note">${many ? L('Няма записана активност.', 'No activity recorded.') : L('Няма активност за този ден.', 'No activity on this day.')}</td></tr>`) + '</tbody>';
 }
 $('#stDay').addEventListener('change', e => { ST_DAY = e.target.value; loadMlog(); });
+$('#stOrg').addEventListener('change', e => { ST_ORG = e.target.value; loadMlog(); });
 
 /* language switch: redraw the parts built in JS */
 document.addEventListener('rn:lang', () => {

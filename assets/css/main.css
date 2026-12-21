@@ -1659,3 +1659,4 @@ html[data-theme=light] .pyInvTable .pyNo{color:#b42323}
 .stLogHead .mbField{margin:0;min-width:160px}
 .stLog td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .stLog tr.stFail td{color:var(--rd,#ff5d7a)}
+.stLogSel{display:flex;gap:12px;flex-wrap:wrap}.stLogSel .mbField{margin:0;min-width:160px}.stLogSel #stOrg{max-width:340px}

@@ -8,6 +8,8 @@
      POST ?a=file_add      multipart: sup, ym, files[]   PDF / JPG / PNG up to 20 MB each, up to 10 per month
      POST ?a=file_del      {sup, ym, fid}
      GET  ?a=file&id=FID   one attached file (inline)
+     POST ?a=import        {data:{suppliers[], records[]}, preview?}  bulk import (e.g. from a bank statement)
+   Frequency: 1 monthly, 3 quarterly, 0 irregular (one-off purchases: an empty month is never overdue).
    A record is keyed "<supplier id>|YYYY-MM"; an empty record is removed. */
 require __DIR__ . '/lib.php';
 
@@ -97,7 +99,7 @@ case 'supplier_save':
   if (!$post) fail('Невалидна заявка.', 'Invalid request.');
   $name = py_text($in['name'] ?? '', 120);
   if ($name === '') fail('Въведете наименование на доставчика.', 'Enter the supplier’s name.');
-  $period = (int)($in['period'] ?? 1); if (!in_array($period, [1, 3], true)) fail('Невалидна периодичност.', 'Invalid frequency.');
+  $period = (int)($in['period'] ?? 1); if (!in_array($period, [0, 1, 3], true)) fail('Невалидна периодичност.', 'Invalid frequency.');
   $kind = ($in['kind'] ?? 'var') === 'fixed' ? 'fixed' : 'var';
   $exp = $kind === 'fixed' ? py_amount($in['expected'] ?? null) : null;
   if ($kind === 'fixed' && $exp === null) fail('При фиксирана сума въведете очакваната сума.', 'For a fixed amount, enter the expected amount.');
@@ -193,6 +195,57 @@ case 'file':
   foreach (with_pay(fn(&$p) => $p)['records'] as $r) foreach ($r['files'] ?? [] as $f)
     if ($f['id'] === $fid) send_file(py_dir() . "/{$f['id']}.{$f['ext']}", PY_EXT[$f['ext']][1], $f['name']);
   http_response_code(404); exit('Not found');
+
+case 'import':
+  /* suppliers are matched by name (new ones are added, given fields of existing ones are updated); a record's
+     amount, invoice, payment and note are replaced, its files are kept. With preview the counts come back, nothing is saved. */
+  if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $data = $in['data'] ?? null; $preview = !empty($in['preview']);
+  if (!is_array($data) || !is_array($data['suppliers'] ?? null) || !is_array($data['records'] ?? null)) fail('Файлът не е файл за внос в „Плащания“.', 'This is not an import file for “Payments”.');
+  if (count($data['records']) > 5000) fail('Твърде много записи в един файл.', 'Too many records in one file.');
+  $sups = [];
+  foreach ($data['suppliers'] as $x) {
+    $name = py_text($x['name'] ?? '', 120); if ($name === '') fail('Доставчик без име във файла.', 'A supplier without a name in the file.');
+    $row = ['name' => $name];
+    if (array_key_exists('num', $x)) $row['num'] = py_text($x['num'], 60);
+    if (array_key_exists('period', $x)) { $row['period'] = (int)$x['period']; if (!in_array($row['period'], [0, 1, 3], true)) fail("Невалидна периодичност при „{$name}“.", "Invalid frequency for “{$name}”."); }
+    if (array_key_exists('kind', $x)) $row['kind'] = $x['kind'] === 'fixed' ? 'fixed' : 'var';
+    if (array_key_exists('expected', $x)) $row['expected'] = py_amount($x['expected']);
+    if (array_key_exists('invoice', $x)) $row['invoice'] = !empty($x['invoice']);
+    if (array_key_exists('note', $x)) $row['note'] = py_text($x['note'], 300);
+    if (array_key_exists('from', $x)) $row['from'] = py_ym((string)$x['from']);
+    $sups[mb_strtolower($name)] = $row;
+  }
+  $recs = [];
+  foreach ($data['records'] as $x) {
+    $sname = py_text($x['sup'] ?? '', 120); $sn = mb_strtolower($sname); $ym = py_ym((string)($x['ym'] ?? ''));
+    $r = ['amount' => py_amount($x['amount'] ?? null), 'inv_no' => py_text($x['inv_no'] ?? '', 60), 'inv_date' => py_date($x['inv_date'] ?? ''),
+      'paid' => !empty($x['paid']), 'paid_on' => py_date($x['paid_on'] ?? ''), 'note' => py_text($x['note'] ?? '', 500)];
+    if (!$r['paid']) $r['paid_on'] = '';
+    $recs[] = [$sn, $ym, $r, $sname];
+  }
+  $res = with_pay(function (&$p) use ($sups, $recs, $preview) {
+    $copy = $p; $n = ['sup_new' => 0, 'sup_upd' => 0, 'rec_new' => 0, 'rec_upd' => 0]; $idx = [];
+    foreach ($copy['suppliers'] as $i => $s) $idx[mb_strtolower($s['name'])] = $i;
+    foreach ($sups as $k => $row) {
+      if (isset($idx[$k])) { $i = $idx[$k]; $new = $row + $copy['suppliers'][$i]; if ($new != $copy['suppliers'][$i]) { $copy['suppliers'][$i] = $new; $n['sup_upd']++; } continue; }
+      $copy['suppliers'][] = $row + ['id' => id(), 'num' => '', 'period' => 1, 'kind' => 'var', 'expected' => null, 'due_day' => null, 'invoice' => true, 'note' => '',
+        'from' => '2026-01', 'to' => null, 'order' => count($copy['suppliers'])];
+      $idx[$k] = count($copy['suppliers']) - 1; $n['sup_new']++;
+    }
+    foreach ($recs as [$sn, $ym, $r, $sname]) {
+      if (!isset($idx[$sn])) fail("Записът за {$ym} е към доставчик „{$sname}“, който го няма нито в модула, нито във файла.", "The record for {$ym} belongs to a supplier “{$sname}” that is neither in the module nor in the file.");
+      $k = $copy['suppliers'][$idx[$sn]]['id'] . "|$ym"; $old = $copy['records'][$k] ?? null;
+      $n[$old && !py_empty($old + PY_BLANK) ? 'rec_upd' : 'rec_new']++;
+      $copy['records'][$k] = $r + ['files' => $old['files'] ?? [], 'updated' => now()];
+      if (py_empty($copy['records'][$k])) unset($copy['records'][$k]);
+    }
+    if (!$preview) $p = $copy;
+    return [$n, $copy];
+  });
+  [$n, $after] = $res;
+  if ($preview) out(['ok' => true, 'preview' => $n]);
+  out(['ok' => true, 'done' => $n, 'suppliers' => $after['suppliers'], 'records' => (object)$after['records'], 'years' => NRN_YEARS]);
 
 default:
   fail('Непознато действие.', 'Unknown action.', 404);

@@ -190,7 +190,9 @@
               <button class="chip" type="button" data-mode="inv"><span lang="bg">Фактури</span><span lang="en">Invoices</span></button>
             </div></div>
           <div class="pyBar"><div class="skTabs mbYears" id="pyYears"></div>
-            <button class="btn" type="button" id="pySupBtn"><span lang="bg">Доставчици</span><span lang="en">Suppliers</span></button></div>
+            <div class="pyBarBtns"><button class="btn" type="button" id="pyImpBtn" title="Внос от файл / Import from a file"><span lang="bg">Внос</span><span lang="en">Import</span></button><input type="file" id="pyImpIn" accept=".json,application/json" hidden>
+            <button class="btn" type="button" id="pySupBtn"><span lang="bg">Доставчици</span><span lang="en">Suppliers</span></button></div></div>
+          <p class="mbOk" id="pyImpMsg" hidden></p>
           <div id="pyMonth">
           <p class="note mbSmall pyLegend"><span class="pyLg paid"></span><span lang="bg">платено</span><span lang="en">paid</span>
             <span class="pyLg open"></span><span lang="bg">има сума, не е платено, в срок</span><span lang="en">amount entered, not paid, on time</span>
@@ -318,7 +320,7 @@
       <input type="hidden" name="id">
       <div class="mbRow2"><label class="mbField"><span><span lang="bg">Наименование</span><span lang="en">Name</span></span><input name="sname" maxlength="120" required></label>
         <label class="mbField"><span><span lang="bg">Клиентски / договорен номер</span><span lang="en">Customer / contract number</span></span><input name="num" maxlength="60"></label></div>
-      <div class="mbRow2"><label class="mbField"><span><span lang="bg">Периодичност</span><span lang="en">Frequency</span></span><select name="period"><option value="1">Месечно / Monthly</option><option value="3">Тримесечно / Quarterly</option></select></label>
+      <div class="mbRow2"><label class="mbField"><span><span lang="bg">Периодичност</span><span lang="en">Frequency</span></span><select name="period"><option value="1">Месечно / Monthly</option><option value="3">Тримесечно / Quarterly</option><option value="0">Нерегулярно / Irregular</option></select></label>
         <label class="mbField"><span><span lang="bg">Вид сума</span><span lang="en">Amount type</span></span><select name="kind"><option value="var">Променлива / Variable</option><option value="fixed">Фиксирана / Fixed</option></select></label></div>
       <div class="mbRow2"><label class="mbField" id="pyExpRow"><span><span lang="bg">Очаквана сума, €</span><span lang="en">Expected amount, €</span></span><input name="expected" inputmode="decimal"></label>
         <label class="mbField"><span><span lang="bg">Краен срок за плащане (ден от месеца)</span><span lang="en">Payment due (day of the month)</span></span><input name="due_day" type="number" min="1" max="31"></label></div>

@@ -31,7 +31,7 @@ async function api(a, json, form) {
   let r, d;
   try { r = await fetch(`${API}?a=${a}`, opt); d = await r.json(); } catch (e) { throw { bg: 'Няма връзка със сървъра.', en: 'No connection to the server.' }; }
   if (!d.ok) throw d.error || { bg: 'Грешка.', en: 'Error.' };
-  SUP = d.suppliers.slice().sort((x, y) => x.order - y.order); REC = d.records || {}; YEARS = d.years || YEARS;
+  if (d.suppliers) { SUP = d.suppliers.slice().sort((x, y) => x.order - y.order); REC = d.records || {}; YEARS = d.years || YEARS; }
   return d;
 }
 const fileUrl = f => `${API}?a=file&id=${encodeURIComponent(f.id)}`;
@@ -44,7 +44,7 @@ const flash = (el, err, ok) => { el.hidden = !(err || ok); el.className = err ? 
 
 /* ---------- status of one cell ---------- */
 const active = (s, ym) => ym >= s.from && (!s.to || ym <= s.to);
-const required = (s, m) => +s.period !== 3 || m % 3 === 0;          /* a quarterly supplier owes in Mar, Jun, Sep, Dec */
+const required = (s, m) => +s.period === 1 || (+s.period === 3 && m % 3 === 0);   /* quarterly: Mar, Jun, Sep, Dec; irregular (0): never */
 const curYm = () => today().slice(0, 7);
 function cell(s, y, m) {
   const ym = ymOf(y, m), r = REC[`${s.id}|${ym}`], over = ym < curYm();
@@ -253,7 +253,7 @@ function supList() {
   const now = curYm();
   $('#pySupList').innerHTML = `<thead><tr><th>${L('Наименование', 'Name')}</th><th>${L('Номер', 'Number')}</th><th>${L('Периодичност', 'Frequency')}</th><th>${L('Сума', 'Amount')}</th><th>${L('Срок', 'Due')}</th><th>${L('Фактура', 'Invoice')}</th><th>${L('Активен', 'Active')}</th><th></th></tr></thead><tbody>` +
     SUP.map(s => { const on = active(s, now) || s.from > now;
-      return `<tr class="${on ? '' : 'off'}"><td><b>${esc(s.name)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</td><td>${esc(s.num) || '—'}</td><td>${+s.period === 3 ? L('тримесечно', 'quarterly') : L('месечно', 'monthly')}</td>
+      return `<tr class="${on ? '' : 'off'}"><td><b>${esc(s.name)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</td><td>${esc(s.num) || '—'}</td><td>${+s.period === 3 ? L('тримесечно', 'quarterly') : +s.period === 0 ? L('нерегулярно', 'irregular') : L('месечно', 'monthly')}</td>
         <td>${s.kind === 'fixed' ? money(+s.expected) : L('променлива', 'variable')}</td><td>${s.due_day ? s.due_day + L('-о число', '') : '—'}</td><td>${s.invoice ? L('с фактура', 'with invoice') : L('без фактура', 'no invoice')}</td>
         <td>${mon(+s.from.slice(5))} ${s.from.slice(0, 4)}${s.to ? ` – ${mon(+s.to.slice(5))} ${s.to.slice(0, 4)}` : L(' →', ' →')}</td><td><button class="btn sm" type="button" data-edit="${s.id}">${L('Редактирай', 'Edit')}</button></td></tr>`; }).join('') + '</tbody>';
 }
@@ -313,6 +313,21 @@ function wire() {
 
   /* directory */
   $('#pySupBtn').addEventListener('click', () => { supList(); $('#pySupDlg').showModal(); });
+  /* import: a JSON file prepared from a bank statement; first the counts, then (after OK) the real import */
+  $('#pyImpBtn').addEventListener('click', () => $('#pyImpIn').click());
+  $('#pyImpIn').addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    const box = $('#pyImpMsg'); flash(box);
+    let data; try { data = JSON.parse(await file.text()); } catch (x) { return flash(box, { bg: `„${esc(file.name)}“ не е файл за внос (очаква се .json).`, en: `“${esc(file.name)}” is not an import file (a .json is expected).` }); }
+    try {
+      const p = (await api('import', { data, preview: true })).preview;
+      const q = en() ? `Import “${file.name}”?\n\nNew suppliers: ${p.sup_new}\nSuppliers updated: ${p.sup_upd}\nNew months: ${p.rec_new}\nMonths overwritten: ${p.rec_upd}\n\nAttached files are kept.`
+        : `Да внеса ли „${file.name}“?\n\nНови доставчици: ${p.sup_new}\nПроменени доставчици: ${p.sup_upd}\nНови месеци: ${p.rec_new}\nПрезаписани месеци: ${p.rec_upd}\n\nПрикачените файлове се запазват.`;
+      if (!confirm(q)) return;
+      const d = (await api('import', { data })).done; redraw();
+      flash(box, null, [`Внесени месеци: ${d.rec_new + d.rec_upd}; нови доставчици: ${d.sup_new}.`, `Months imported: ${d.rec_new + d.rec_upd}; new suppliers: ${d.sup_new}.`]);
+    } catch (x) { flash(box, x); }
+  });
   $('#pySupDlg').addEventListener('click', e => {
     if (e.target.closest('[data-close]') || e.target === $('#pySupDlg')) { $('#pySupDlg').close(); return; }
     const ed = e.target.closest('[data-edit]'); if (ed) supEdit(SUP.find(s => s.id === ed.dataset.edit));

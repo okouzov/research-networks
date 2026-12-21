@@ -623,6 +623,7 @@ function stTimer(v) { clearInterval(ST_T); ST_T = null; if (!v) return;
 /* stage 1: what has been collected so far */
 const CC_NAME = cc => { try { return new Intl.DisplayNames([RN.lang === 'en' ? 'en' : 'bg'], { type: 'region' }).of(cc); } catch (e) { return cc; } };
 async function loadStats() {
+  loadMlog();
   const sums = $('#stSums'), info = $('#stInfo'); let d;
   try { d = await api('status', { url: 'member/stats.php' }); } catch (x) { info.innerHTML = `<p class="mbErr">${L(x.bg, x.en)}</p>`; return; }
   const t = d.today, nf = n => RN.nf(n, 0, RN.lang);
@@ -639,6 +640,39 @@ async function loadStats() {
     <dt>${L('Събития от сдружители днес', 'Member events today')}</dt><dd>${nf(t.member_events)}</dd>
     <dt>${L('Неуспешни опити за вход днес', 'Failed sign-ins today')}</dt><dd>${nf(t.failed)}</dd></dl>`;
 }
+
+/* member activity of one day (simple list until the "Members" dashboard) */
+const ST_VIEWS = { profile: ['Профил', 'Profile'], invoices: ['Фактури и вноски', 'Invoices & fees'], monitoring: ['Мониторинг и трафик', 'Monitoring & traffic'], techcare: ['NRN TechCare', 'NRN TechCare'] };
+const ST_ACTS = { profile: ['Промени профила си', 'Changed the profile'], org_data: ['Промени данните на организацията', 'Changed the organisation data'], password: ['Смени паролата си', 'Changed the password'] };
+let ST_DAY = '';
+const stDur = ms => { const s = Math.round(ms / 1000), m = Math.floor(s / 60);
+  return m ? L(`${m} мин ${s % 60} с`, `${m} min ${s % 60} s`) : L(`${s} с`, `${s} s`); };
+function stWhat(x) {
+  const PG = Object.fromEntries(RN.PAGES.map(p => [p.id, [p.bg, p.en]]));
+  switch (x.e) {
+    case 'login': return L('Влезе в членската зона', 'Signed in');
+    case 'logout': return L('Излезе', 'Signed out');
+    case 'fail': return L('Неуспешен опит за вход', 'Failed sign-in') + (x.em ? ` <small class="stSrc">(${esc(x.em)})</small>` : '');
+    case 'mv': { const v = ST_VIEWS[x.mv] || [x.mv, x.mv]; return L(`Отвори „${esc(v[0])}“`, `Opened “${esc(v[1])}”`); }
+    case 'start': { const p = PG[x.p] || [x.p, x.p]; return L(`Гледа публичната страница „${esc(p[0])}“`, `Viewed the public page “${esc(p[1])}”`) + (x.dur != null ? ` <small class="stSrc">(${stDur(x.dur)})</small>` : ''); }
+    case 'act':
+      if (x.act === 'invoice') { const [y, m] = (x.inv || '').split('-'); return L(`Отвори фактура за ${MONTHS[+m - 1] ? MONTHS[+m - 1][0].toLowerCase() : m} ${y}`, `Opened the invoice for ${MONTHS[+m - 1] ? MONTHS[+m - 1][1] : m} ${y}`); }
+      if (x.act === 'ticket') { const t = TYPES[x.type] || ['', '']; return L(`Изпрати заявка TechCare (${t[0].toLowerCase()})`, `Sent a TechCare request (${t[1].toLowerCase()})`); }
+      return ST_ACTS[x.act] ? L(...ST_ACTS[x.act]) : esc(x.act);
+  }
+  return esc(x.e);
+}
+async function loadMlog() {
+  const tb = $('#stLog'); let d;
+  try { d = await api('mlog', { url: 'member/stats.php', get: ST_DAY ? { day: ST_DAY } : {} }); } catch (x) { tb.innerHTML = `<tr><td>${L(x.bg, x.en)}</td></tr>`; return; }
+  ST_DAY = d.day;
+  $('#stDay').innerHTML = (d.days.length ? d.days : [d.day]).map(x => `<option value="${x}"${x === d.day ? ' selected' : ''}>${x.split('-').reverse().join('.')}</option>`).join('');
+  const hm = ts => new Date(ts * 1000).toLocaleTimeString('en-GB', { timeZone: 'Europe/Sofia', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  tb.innerHTML = `<thead><tr><th>${L('Час', 'Time')}</th><th>${L('Сдружител', 'Member')}</th><th>${L('Какво', 'What')}</th></tr></thead><tbody>`
+    + (d.events.length ? d.events.slice().reverse().map(x => `<tr${x.e === 'fail' ? ' class="stFail"' : ''}><td>${hm(x.ts)}</td><td>${esc(x.org || '—')}</td><td>${stWhat(x)}</td></tr>`).join('')
+      : `<tr><td colspan="3" class="note">${L('Няма активност на сдружители за този ден.', 'No member activity on this day.')}</td></tr>`) + '</tbody>';
+}
+$('#stDay').addEventListener('change', e => { ST_DAY = e.target.value; loadMlog(); });
 
 /* language switch: redraw the parts built in JS */
 document.addEventListener('rn:lang', () => {

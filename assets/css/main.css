@@ -1654,3 +1654,8 @@ html[data-theme=light] .pyInvTable .pyNo{color:#b42323}
 .stDl dd{margin:0}
 @media (max-width:640px){.stDl{grid-template-columns:1fr}.stDl dd{margin-bottom:6px}}
 .stSrc{color:var(--mut);font-size:12px}.stSrc a{color:inherit}
+.stLogHead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:28px 0 12px}
+.stLogHead h3{margin:0}
+.stLogHead .mbField{margin:0;min-width:160px}
+.stLog td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.stLog tr.stFail td{color:var(--rd,#ff5d7a)}

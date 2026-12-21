@@ -32,6 +32,29 @@ if ($a === 'status') {
       'failed' => $t['fail'], 'pages' => $t['pages'], 'countries' => $t['cc']]]);
 }
 
+/* operators: every member event of one day, oldest first (until the "Members" dashboard of stage 3).
+   Heartbeats are left out; a public page a member viewed gets the time spent on it from its "end" event. */
+if ($a === 'mlog') {
+  need_op();
+  $days = array_map(fn($f) => basename($f, '.jsonl'), glob(stats_dir() . '/????-??-??.jsonl') ?: []);
+  rsort($days);
+  $day = $_GET['day'] ?? ''; if (!in_array($day, $days, true)) $day = $days[0] ?? stats_day();
+  $db = read_db(); $orgs = array_column($db['orgs'], 'name', 'id');
+  $list = []; $byV = [];
+  $f = stats_dir() . "/$day.jsonl";
+  if (is_file($f)) foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
+    $r = json_decode($l, true); if (!$r || ($r['e'] !== 'fail' && empty($r['m']))) continue;
+    $e = $r['e'];
+    if ($e === 'beat' || ($e === 'start' && $r['p'] === 'member')) continue;
+    if ($e === 'end') { if (isset($byV[$r['v']]) && isset($r['dur'])) $list[$byV[$r['v']]]['dur'] = $r['dur']; continue; }
+    $x = ['ts' => $r['ts'], 'e' => $e, 'org' => isset($r['m']) ? ($orgs[$r['m']] ?? '?') : ''];
+    foreach (['mv', 'p', 'act', 'inv', 'type', 'em'] as $k) if (isset($r[$k])) $x[$k] = $r[$k];
+    if ($e === 'start') $byV[$r['v']] = count($list);
+    $list[] = $x;
+  }
+  out(['ok' => true, 'day' => $day, 'days' => array_slice($days, 0, 90), 'events' => $list]);
+}
+
 if ($a !== 'hit' || $_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(404); exit; }
 
 /* from here on the answer is always an empty 204: the page never waits for it */

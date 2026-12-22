@@ -82,7 +82,7 @@ async function loadResources() {
   const box = $('#rsList');
   try {
     const d = await api('list', { url: 'member/resources.php' });
-    box.innerHTML = d.items.map(x => `<a class="rsItem" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b><small>${esc(new URL(x.url).host)}</small><i aria-hidden="true">↗</i></a>`).join('');
+    box.innerHTML = d.items.map(x => `<a class="rsItem" href="${esc(x.url)}"><b>${esc(x.title)}</b><small>${esc(new URL(x.url).host)}</small><i aria-hidden="true">→</i></a>`).join('');
   } catch (x) { box.innerHTML = `<p class="mbErr">${L(x.bg, x.en)}</p>`; }
 }
 

@@ -3,6 +3,7 @@
    Operators only. Kept in nrn-storage/payments.json (outside the web root, never in git), apart from db.json.
      GET  ?a=list                                  suppliers + every monthly record
      POST ?a=supplier_save {id?, name, num, period, kind, expected, due_day, invoice, note, from, to}
+     POST ?a=supplier_group {id, grp}              grp: bank | card | staff | '' (guessed from the name); touches nothing else
      POST ?a=record_save   {sup, ym, amount?, inv_no?, inv_date?, paid?, paid_on?, note?}   (only the fields sent change)
      POST ?a=paid_many     {sup, yms[], paid_on}  several months settled by one payment
      POST ?a=file_add      multipart: sup, ym, files[]   PDF / JPG / PNG up to 20 MB each, up to 10 per month
@@ -55,6 +56,9 @@ function with_pay(callable $fn) {
     $res = $fn($p);
     if ($p !== $before) {
       $save = $p; $save['records'] = (object)$p['records'];
+      /* one untouched copy from before the groups were introduced (23.12.2026) */
+      $bak = storage_dir() . '/payments-before-groups.json';
+      if ($raw && !file_exists($bak)) @file_put_contents($bak, $raw);
       ftruncate($fh, 0); rewind($fh);
       fwrite($fh, json_encode($save, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
       fflush($fh);
@@ -83,6 +87,7 @@ function py_sup_index(array $p, string $id): int {
   foreach ($p['suppliers'] as $i => $s) if ($s['id'] === $id) return $i;
   fail('Доставчикът не е намерен.', 'Supplier not found.', 404);
 }
+function py_grp($v): string { $v = (string)$v; if (!in_array($v, ['', 'bank', 'card', 'staff'], true)) fail('Невалидна група.', 'Invalid group.'); return $v; }
 function py_text($v, int $max): string { return mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$v)), 0, $max); }
 /* a record that holds nothing is dropped, so an emptied cell is really empty */
 function py_empty(array $r): bool { return $r['amount'] === null && $r['inv_no'] === '' && $r['inv_date'] === '' && !$r['paid'] && $r['note'] === '' && empty($r['files']); }
@@ -110,6 +115,7 @@ case 'supplier_save':
   if ($to !== null && $to < $from) fail('„Активен до“ е преди „Активен от“.', '“Active until” is before “Active from”.');
   $row = ['name' => $name, 'num' => py_text($in['num'] ?? '', 60), 'period' => $period, 'kind' => $kind, 'expected' => $exp, 'due_day' => $due,
     'invoice' => !empty($in['invoice']), 'note' => py_text($in['note'] ?? '', 300), 'from' => $from, 'to' => $to];
+  if (array_key_exists('grp', $in)) $row['grp'] = py_grp($in['grp']);   /* a page without the field keeps what is saved */
   $id = (string)($in['id'] ?? '');
   with_pay(function (&$p) use ($row, $id) {
     foreach ($p['suppliers'] as $s) if ($s['id'] !== $id && mb_strtolower($s['name']) === mb_strtolower($row['name'])) fail("Вече има доставчик „{$row['name']}“.", "There is already a supplier “{$row['name']}”.");
@@ -117,6 +123,11 @@ case 'supplier_save':
     $i = py_sup_index($p, $id); $p['suppliers'][$i] = $row + $p['suppliers'][$i];
   });
   py_out(with_pay(fn(&$p) => $p));
+
+case 'supplier_group':
+  if (!$post) fail('Невалидна заявка.', 'Invalid request.');
+  $id = (string)($in['id'] ?? ''); $g = py_grp($in['grp'] ?? '');
+  py_out(with_pay(function (&$p) use ($id, $g) { $p['suppliers'][py_sup_index($p, $id)]['grp'] = $g; return $p; }));
 
 case 'record_save':
   if (!$post) fail('Невалидна заявка.', 'Invalid request.');

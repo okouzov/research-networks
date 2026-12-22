@@ -203,7 +203,7 @@
             <span class="pyLgIco clip"></span><span lang="bg">има прикачен файл</span><span lang="en">file attached</span>
             <span class="pyLgIco miss"></span><span lang="bg">липсва фактура</span><span lang="en">invoice missing</span></p>
           <div class="card tbl mbTblWrap"><table class="pyTable" id="pyTable"></table></div>
-          <p class="note mbSmall"><span lang="bg">Щракнете върху клетка, за да въведете сума, фактура, „Платена“, дата на плащане и бележка или да прикачите файлове. Всяка промяна се запазва веднага. При посочване се виждат номерът на фактурата и датата на плащане.</span><span lang="en">Click a cell to enter the amount, invoice, “Paid”, payment date and a note, or to attach files. Every change is saved at once. Pointing at a cell shows the invoice number and the payment date.</span></p>
+          <p class="note mbSmall"><span lang="bg">Щракнете върху клетка, за да въведете сума, фактура, „Платена“, дата на плащане и бележка или да прикачите файлове. Знакът Σ в края на всяка група показва и скрива междинната ѝ сума; групата на доставчика се сменя от „Доставчици“. Всяка промяна се запазва веднага. При посочване се виждат номерът на фактурата и датата на плащане.</span><span lang="en">Click a cell to enter the amount, invoice, “Paid”, payment date and a note, or to attach files. The Σ sign at the end of each group shows and hides its subtotal; a supplier’s group is changed under “Suppliers”. Every change is saved at once. Pointing at a cell shows the invoice number and the payment date.</span></p>
           </div>
           <div id="pySupView" hidden>
             <label class="mbField mbNarrow"><span><span lang="bg">Доставчик</span><span lang="en">Supplier</span></span><select id="pySupSel"></select></label>
@@ -381,6 +381,7 @@
         <label class="mbField"><span><span lang="bg">Краен срок за плащане (ден от месеца)</span><span lang="en">Payment due (day of the month)</span></span><input name="due_day" type="number" min="1" max="31"></label></div>
       <div class="mbRow2"><label class="mbField"><span><span lang="bg">Активен от</span><span lang="en">Active from</span></span><select name="from"></select></label>
         <label class="mbField"><span><span lang="bg">Активен до (за деактивиране)</span><span lang="en">Active until (to deactivate)</span></span><select name="to"></select></label></div>
+      <label class="mbField"><span><span lang="bg">Група в таблицата</span><span lang="en">Group in the table</span></span><select name="grp"></select></label>
       <label class="mbCheck pyInvChk"><input type="checkbox" name="invoice"><span></span><span lang="bg">Плаща се с фактура</span><span lang="en">Paid against an invoice</span></label>
       <label class="mbField"><span><span lang="bg">Бележка</span><span lang="en">Note</span></span><input name="note" maxlength="300"></label>
       <p class="note mbSmall"><span lang="bg">Месеците преди „Активен от“ и след „Активен до“ остават празни. Деактивиран доставчик не се показва в следващите години, но записите му остават.</span><span lang="en">Months before “Active from” and after “Active until” stay empty. A deactivated supplier is not shown in later years, but its records are kept.</span></p>

@@ -1749,3 +1749,22 @@ html[data-theme=light] .pyInvTable .pyNo{color:#b42323}
 .stKpi > span:first-child{font-size:12.5px}
 .stArch > span{flex:1;min-width:240px}
 .stKpi b small{display:inline;margin:0}
+
+/* ---- payments: groups (bank = plain text colour, card, staff & taxes) and their hidden subtotals ---- */
+.g-bank{--gc:var(--tx)}.g-card{--gc:var(--cy)}.g-staff{--gc:#b3a6ff}
+html[data-theme=light] .g-staff{--gc:#6d28d9}
+.pyTable tbody th .pyName,.pySupTable tr td:first-child b{color:var(--gc,var(--tx))}
+.pyTable .pySubT td{padding:3px 0 5px;border-bottom:2px solid var(--line2)}
+.pySubBtn{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--gc,var(--tx));font:600 12.5px var(--fb);cursor:pointer;padding:5px 10px;border-radius:8px}
+.pySubBtn:hover{background:rgba(120,170,255,.09)}
+.pySubBtn:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+.pySubBtn i{font:700 14px var(--fb);width:22px;height:22px;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:7px}
+.pySubBtn b{width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.pySubBtn[aria-expanded=true] b{transform:rotate(-135deg) translate(-2px,-2px)}
+.pyTable .pySub>*{font-weight:700;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px;background:rgba(120,170,255,.05)}
+.pyTable .pySub th{text-align:left}
+.pyTable .pySub th small{display:inline;font:500 12px var(--fb)}
+.pyTable .pySub .pyT{text-align:right}
+.pyTable .pySub.pyPaid>*{color:#5fdc95;border-bottom:2px solid var(--line2)}
+html[data-theme=light] .pyTable .pySub.pyPaid>*{color:#16703c}
+.pyGrp{background:var(--solid);color:var(--gc,var(--tx));border:1px solid var(--line2);border-radius:8px;padding:5px 6px;font:500 13px var(--fb);max-width:170px}

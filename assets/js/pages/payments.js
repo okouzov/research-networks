@@ -22,6 +22,23 @@ const dmy = d => d ? d.split('-').reverse().join('.') : '';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const store = { get: k => { try { return sessionStorage.getItem('nrn.' + k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem('nrn.' + k, v); } catch (e) {} } };
 
+/* ---------- groups: bank transfers, card payments, staff & taxes ----------
+   A supplier's group is saved in "grp"; while it is empty the group is guessed from the name and the notes. */
+const GROUPS = [
+  { id: 'bank', name: ['Банкови плащания', 'Bank payments'], short: ['по банка', 'bank'], opt: ['Банково', 'Bank'] },
+  { id: 'card', name: ['Плащания с карта', 'Card payments'], short: ['с карта', 'card'], opt: ['С карта', 'Card'] },
+  { id: 'staff', name: ['Заплати, осигуровки и данъци (НАП), граждански договори', 'Salaries, social security and taxes (NRA), civil contracts'], short: ['заплати и НАП', 'salaries & NRA'], opt: ['Заплати / НАП / ГД', 'Salaries / NRA / contracts'] }];
+const STAFF_RE = /^(заплат|осигуров|данъ|нап([^а-я]|$)|гд([^а-я]|$)|граждански)|граждански договор|\(нап\)/i;
+const CARD_RE = /(^|[^а-я])(с|чрез|по)\s+([^\s]+\s+)?карта([^а-я]|$)|^карта$|картов[оаи]\s+плащан|(^|[^a-z])(visa|mastercard|by card)([^a-z]|$)/i;
+function groupOf(s) {
+  if (GROUPS.some(g => g.id === s.grp)) return s.grp;
+  if (STAFF_RE.test(s.name) || STAFF_RE.test(s.note || '')) return 'staff';
+  if ([s.name, s.num, s.note].some(t => CARD_RE.test(t || ''))) return 'card';
+  const rs = Object.keys(REC).filter(k => k.startsWith(s.id + '|')).map(k => REC[k]);
+  return rs.length && rs.every(r => CARD_RE.test(r.note || '')) ? 'card' : 'bank';
+}
+const grpIx = s => GROUPS.findIndex(g => g.id === groupOf(s));
+
 let SUP = [], REC = {}, YEARS = [2026, 2027, 2028, 2029, 2030], year = null;
 
 async function api(a, json, form) {
@@ -31,7 +48,7 @@ async function api(a, json, form) {
   let r, d;
   try { r = await fetch(`${API}?a=${a}`, opt); d = await r.json(); } catch (e) { throw { bg: 'Няма връзка със сървъра.', en: 'No connection to the server.' }; }
   if (!d.ok) throw d.error || { bg: 'Грешка.', en: 'Error.' };
-  if (d.suppliers) { SUP = d.suppliers.slice().sort((x, y) => x.order - y.order); REC = d.records || {}; YEARS = d.years || YEARS; }
+  if (d.suppliers) { REC = d.records || {}; SUP = d.suppliers.slice().sort((x, y) => grpIx(x) - grpIx(y) || x.order - y.order); YEARS = d.years || YEARS; }
   return d;
 }
 const fileUrl = f => `${API}?a=file&id=${encodeURIComponent(f.id)}`;
@@ -323,26 +340,34 @@ async function readInvoice(file) {
 }
 function draw() {
   const rows = SUP.filter(s => visible(s, year));
-  const mTot = Array(13).fill(0), mPaid = Array(13).fill(0); let gTot = 0, gPaid = 0;
-  const body = rows.map(s => {
+  /* index 0 = the whole year, 1–12 = the months; the grand total is the sum of the group totals */
+  const zero = () => ({ tot: Array(13).fill(0), paid: Array(13).fill(0) });
+  const r2 = v => Math.round(v * 100) / 100, sums = GROUPS.map(zero);
+  const line = (s, G) => {
     let tot = 0, any = false, tds = '';
     for (let m = 1; m <= 12; m++) {
       const c = cell(s, year, m);
-      if (c.shown != null) { tot += c.shown; any = true; mTot[m] += c.shown; if (c.st === 'paid') mPaid[m] += c.shown; }
+      if (c.shown != null) { tot += c.shown; any = true; [m, 0].forEach(i => { G.tot[i] = r2(G.tot[i] + c.shown); if (c.st === 'paid') G.paid[i] = r2(G.paid[i] + c.shown); }); }
       const txt = c.st === 'off' ? '' : c.amt != null ? whole(c.amt) : c.st === 'paid' ? (c.cover ? '' : '✓') : c.st === 'due' ? '—' : '';
       const tip = cellTip(s, m, c);
       const ico = files(c.r).length ? `<i class="pyIco clip">${CLIP}</i>` : missing(s, c.r) ? `<i class="pyIco miss">${NODOC}</i>` : '';
       tds += `<td class="pyC"><button type="button" class="pyCell ${c.st}${c.expected ? ' exp' : ''}${c.cover ? ' cov' : ''}" data-s="${s.id}" data-m="${m}"${c.st === 'off' ? ' disabled' : ''} title="${esc(tip)}">${txt}${ico}</button></td>`;
     }
-    gTot += tot;
     return `<tr><th scope="row"><span class="pyName">${esc(s.name)}</span>${s.num ? `<small>${esc(s.num)}</small>` : ''}</th>${tds}<td class="pyT">${any ? whole(tot) : '—'}</td></tr>`;
+  };
+  const sumRow = (cls, label, a, attr = '') => `<tr class="${cls}"${attr}><th scope="row">${label}</th>${a.slice(1).map(v => `<td>${v ? whole(v) : ''}</td>`).join('')}<td class="pyT">${whole(a[0])}</td></tr>`;
+  const body = GROUPS.map((g, i) => {
+    const list = rows.filter(s => groupOf(s) === g.id); if (!list.length) return '';
+    const open = store.get('pySub.' + g.id) === '1', hid = open ? '' : ' hidden';
+    return `<tbody class="g-${g.id}">${list.map(s => line(s, sums[i])).join('')}
+      <tr class="pySubT"><td colspan="14"><button type="button" class="pySubBtn" data-sub="${g.id}" aria-expanded="${open}" title="${T('Покажи или скрий междинната сума', 'Show or hide the subtotal')}"><i>Σ</i>${L(...g.name)}<b></b></button></td></tr>
+      ${sumRow('pySub', `${L('Общо', 'Total')} <small>${L(...g.short)}</small>`, sums[i].tot, hid)}${sumRow('pySub pyPaid', `${L('Платено', 'Paid')} <small>${L(...g.short)}</small>`, sums[i].paid, hid)}</tbody>`;
   }).join('');
-  for (let m = 1; m <= 12; m++) gPaid += mPaid[m];
+  const all = zero(); sums.forEach(x => ['tot', 'paid'].forEach(k => x[k].forEach((v, m) => { all[k][m] = r2(all[k][m] + v); })));
   const head = `<thead><tr><th>${L('Доставчик', 'Supplier')}</th>${MONTHS.map((_, i) => `<th title="${mon(i + 1)}">${mon(i + 1, true)}</th>`).join('')}<th class="pyT">${L('Общо', 'Total')}</th></tr></thead>`;
-  const foot = `<tfoot><tr class="pyTot"><th scope="row">${L('Общо', 'Total')}</th>${mTot.slice(1).map(v => `<td>${v ? whole(v) : ''}</td>`).join('')}<td class="pyT">${whole(gTot)}</td></tr>
-    <tr class="pyPaid"><th scope="row">${L('Платено', 'Paid')}</th>${mPaid.slice(1).map(v => `<td>${v ? whole(v) : ''}</td>`).join('')}<td class="pyT">${whole(gPaid)}</td></tr></tfoot>`;
+  const foot = `<tfoot>${sumRow('pyTot', L('Общо', 'Total'), all.tot)}${sumRow('pyPaid', L('Платено', 'Paid'), all.paid)}</tfoot>`;
   $('#pyTable').innerHTML = `<colgroup><col class="cN">${'<col class="cM">'.repeat(12)}<col class="cT"></colgroup>` + head +
-    `<tbody>${body || `<tr><td colspan="14" class="note">${L('Няма доставчици за тази година. Добавете ги от „Доставчици“.', 'There are no suppliers for this year. Add them under “Suppliers”.')}</td></tr>`}</tbody>` + foot;
+    (body || `<tbody><tr><td colspan="14" class="note">${L('Няма доставчици за тази година. Добавете ги от „Доставчици“.', 'There are no suppliers for this year. Add them under “Suppliers”.')}</td></tr></tbody>`) + foot;
 }
 function cellTip(s, m, c) {
   const p = [`${s.name} · ${mon(m)} ${year}`];
@@ -401,9 +426,10 @@ function monthOpts(sel, empty) {
 function supList() {
   $('#pySupForm').hidden = true; $('#pySupListBox').hidden = false; flash($('#pySupMsg'));
   const now = curYm();
-  $('#pySupList').innerHTML = `<thead><tr><th>${L('Наименование', 'Name')}</th><th>${L('Номер', 'Number')}</th><th>${L('Периодичност', 'Frequency')}</th><th>${L('Сума', 'Amount')}</th><th>${L('Срок', 'Due')}</th><th>${L('Фактура', 'Invoice')}</th><th>${L('Активен', 'Active')}</th><th></th></tr></thead><tbody>` +
+  $('#pySupList').innerHTML = `<thead><tr><th>${L('Наименование', 'Name')}</th><th>${L('Група', 'Group')}</th><th>${L('Номер', 'Number')}</th><th>${L('Периодичност', 'Frequency')}</th><th>${L('Сума', 'Amount')}</th><th>${L('Срок', 'Due')}</th><th>${L('Фактура', 'Invoice')}</th><th>${L('Активен', 'Active')}</th><th></th></tr></thead><tbody>` +
     SUP.map(s => { const on = active(s, now) || s.from > now;
-      return `<tr class="${on ? '' : 'off'}"><td><b>${esc(s.name)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</td><td>${esc(s.num) || '—'}</td><td>${+s.period === 3 ? L('тримесечно', 'quarterly') : +s.period === 0 ? L('нерегулярно', 'irregular') : L('месечно', 'monthly')}</td>
+      return `<tr class="g-${groupOf(s)}${on ? '' : ' off'}"><td><b>${esc(s.name)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</td>
+        <td><select class="pyGrp" data-grp="${s.id}" aria-label="${esc(T('Група: ', 'Group: ') + s.name)}">${GROUPS.map(g => `<option value="${g.id}"${g.id === groupOf(s) ? ' selected' : ''}>${T(...g.opt)}</option>`).join('')}</select></td><td>${esc(s.num) || '—'}</td><td>${+s.period === 3 ? L('тримесечно', 'quarterly') : +s.period === 0 ? L('нерегулярно', 'irregular') : L('месечно', 'monthly')}</td>
         <td>${s.kind === 'fixed' ? money(+s.expected) : L('променлива', 'variable')}</td><td>${s.due_day ? s.due_day + L('-о число', '') : '—'}</td><td>${s.invoice ? L('с фактура', 'with invoice') : L('без фактура', 'no invoice')}</td>
         <td>${mon(+s.from.slice(5))} ${s.from.slice(0, 4)}${s.to ? ` – ${mon(+s.to.slice(5))} ${s.to.slice(0, 4)}` : L(' →', ' →')}</td><td><button class="btn sm" type="button" data-edit="${s.id}">${L('Редактирай', 'Edit')}</button></td></tr>`; }).join('') + '</tbody>';
 }
@@ -413,6 +439,8 @@ function supEdit(s) {
   s = s || { id: '', name: '', num: '', period: 1, kind: 'var', expected: '', due_day: '', invoice: true, note: '', from: ymOf(year, 1), to: '' };
   f.id.value = s.id; f.sname.value = s.name; f.num.value = s.num || ''; f.period.value = String(s.period); f.kind.value = s.kind;
   f.expected.value = s.expected == null ? '' : String(s.expected).replace('.', en() ? '.' : ',');
+  f.grp.innerHTML = `<option value="">${T('Автоматично (по името)', 'Automatic (by name)')}</option>` + GROUPS.map(g => `<option value="${g.id}">${T(...g.opt)}</option>`).join('');
+  f.grp.value = s.grp || '';
   f.due_day.value = s.due_day || ''; f.invoice.checked = !!s.invoice; f.note.value = s.note || '';
   f.from.innerHTML = monthOpts(s.from); f.to.innerHTML = monthOpts(s.to || '', true);
   $('#pySupFormTitle').textContent = s.id ? s.name : T('Нов доставчик', 'New supplier');
@@ -441,6 +469,12 @@ function wire() {
     const { s, m, y } = CUR, fl = files(REC[`${s.id}|${ymOf(y, m)}`]).find(x => x.id === b.dataset.fdel); if (!fl) return;
     if (!confirm(en() ? `Remove “${fl.name}”? The file will be deleted.` : `Да премахна ли „${fl.name}“? Файлът ще бъде изтрит.`)) return;
     try { await api('file_del', { sup: s.id, ym: ymOf(y, m), fid: fl.id }); renderCell(); redraw(); } catch (x) { flash($('#pyCellMsg'), x); }
+  });
+  $('#pyTable').addEventListener('click', e => {
+    const t = e.target.closest('[data-sub]'); if (!t) return;
+    const open = t.getAttribute('aria-expanded') !== 'true';
+    t.setAttribute('aria-expanded', open); store.set('pySub.' + t.dataset.sub, open ? '1' : '0');
+    $$('.pySub', t.closest('tbody')).forEach(r => { r.hidden = !open; });
   });
   $('#pyTable').addEventListener('click', e => { const b = e.target.closest('.pyCell'); if (b && !b.disabled) openCell(b.dataset.s, +b.dataset.m); });
   const cf = $('#pyCellForm');
@@ -490,12 +524,21 @@ function wire() {
     if (e.target.closest('#pySupAdd')) supEdit(null);
     if (e.target.closest('#pySupBack')) supList();
   });
+  $('#pySupList').addEventListener('change', async e => {
+    const g = e.target.closest('[data-grp]'); if (!g) return;
+    const s = SUP.find(x => x.id === g.dataset.grp), was = groupOf(s); g.disabled = true;
+    try {
+      await api('supplier_group', { id: s.id, grp: g.value }); supList(); redraw();
+      const o = GROUPS.find(x => x.id === g.value).name;
+      flash($('#pySupMsg'), null, [`„${esc(s.name)}“ е в група „${o[0]}“.`, `“${esc(s.name)}” is now in the group “${o[1]}”.`]);
+    } catch (x) { g.value = was; g.disabled = false; flash($('#pySupMsg'), x); }
+  });
   const sf = $('#pySupForm');
   sf.kind.addEventListener('change', () => { $('#pyExpRow').hidden = sf.kind.value !== 'fixed'; });
   sf.addEventListener('submit', async e => {
     e.preventDefault(); const btn = sf.querySelector('[type=submit]'); btn.disabled = true;
     try {
-      await api('supplier_save', { id: sf.id.value, name: sf.sname.value, num: sf.num.value, period: +sf.period.value, kind: sf.kind.value, expected: sf.expected.value,
+      await api('supplier_save', { id: sf.id.value, name: sf.sname.value, num: sf.num.value, grp: sf.grp.value, period: +sf.period.value, kind: sf.kind.value, expected: sf.expected.value,
         due_day: sf.due_day.value, invoice: sf.invoice.checked, note: sf.note.value, from: sf.from.value, to: sf.to.value });
       supList(); redraw(); flash($('#pySupMsg'), null, [`„${esc(sf.sname.value.trim())}“ е запазен.`, `“${esc(sf.sname.value.trim())}” has been saved.`]);
     } catch (x) { flash($('#pySupMsg'), x); }

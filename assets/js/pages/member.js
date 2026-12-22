@@ -64,7 +64,7 @@ async function enter(me) {
   fillProfile();
   if (op) { await loadOrgs(); }
   const want = location.hash.slice(1), allowed = $$('#mbNav a').filter(a => !a.hidden).map(a => a.dataset.v);
-  show(allowed.includes(want) ? want : (op ? 'balance' : 'invoices'));
+  show(allowed.includes(want) ? want : (op ? 'balance' : 'resources'));
 }
 
 /* ---------- navigation ---------- */

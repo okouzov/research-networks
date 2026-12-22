@@ -73,9 +73,18 @@ function show(v) {
   $$('.mbView').forEach(s => s.hidden = s.dataset.v !== v);
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   if (ME && ME.kind === 'member' && RN.stat) { RN.stat('mv', { mv: v }); stTimer(v); }
-  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, stats: () => RN.stats && RN.stats.show(), monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
+  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, resources: loadResources, stats: () => RN.stats && RN.stats.show(), monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
 }
 $('#mbNav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); show(a.dataset.v); });
+
+/* ---------- resources ---------- */
+async function loadResources() {
+  const box = $('#rsList');
+  try {
+    const d = await api('list', { url: 'member/resources.php' });
+    box.innerHTML = d.items.map(x => `<a class="rsItem" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b><small>${esc(new URL(x.url).host)}</small><i aria-hidden="true">↗</i></a>`).join('');
+  } catch (x) { box.innerHTML = `<p class="mbErr">${L(x.bg, x.en)}</p>`; }
+}
 
 /* ---------- profile ---------- */
 function avatar(el) {

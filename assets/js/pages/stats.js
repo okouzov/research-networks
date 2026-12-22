@@ -223,8 +223,8 @@ async function drawSecs() {
 }
 
 /* ---------- "Сдружители" ---------- */
-const VIEWS = { profile: ['Профил', 'Profile'], invoices: ['Фактури и вноски', 'Invoices & fees'], monitoring: ['Мониторинг и трафик', 'Monitoring & traffic'], techcare: ['NRN TechCare', 'NRN TechCare'], _pub: ['Публични страници', 'Public pages'] };
-const VCOL = { profile: RN.C.vi, invoices: RN.C.cy, monitoring: RN.C.gr, techcare: RN.C.am, _pub: RN.C.pk };
+const VIEWS = { profile: ['Профил', 'Profile'], invoices: ['Фактури и вноски', 'Invoices & fees'], monitoring: ['Мониторинг и трафик', 'Monitoring & traffic'], techcare: ['NRN TechCare', 'NRN TechCare'], resources: ['Ресурси', 'Resources'], _pub: ['Публични страници', 'Public pages'] };
+const VCOL = { profile: RN.C.vi, invoices: RN.C.cy, monitoring: RN.C.gr, techcare: RN.C.am, resources: RN.C.bl, _pub: RN.C.pk };
 const viewL = v => VIEWS[v] ? L(...VIEWS[v]) : esc(v);
 const ACTS = { profile: ['Промени профила си', 'Changed the profile'], org_data: ['Промени данните на организацията', 'Changed the organisation data'], password: ['Смени паролата си', 'Changed the password'] };
 const TYPES = { connectivity: ['проблем със свързаност', 'connectivity problem'], ddos: ['DDoS атака', 'DDoS attack'], unreachable: ['недостъпен адрес', 'unreachable address'], other: ['друго', 'other'] };

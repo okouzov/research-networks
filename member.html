@@ -42,6 +42,7 @@
           <a href="#invoices" data-v="invoices" data-member><span lang="bg">Фактури и вноски</span><span lang="en">Invoices &amp; fees</span></a>
           <a href="#monitoring" data-v="monitoring"><span lang="bg">Мониторинг и трафик</span><span lang="en">Monitoring &amp; traffic</span></a>
           <a href="#techcare" data-v="techcare" data-member>NRN TechCare</a>
+          <a href="#resources" data-v="resources"><span lang="bg">Ресурси</span><span lang="en">Resources</span></a>
           <div class="mbNavOp" data-op><span lang="bg">Оператор</span><span lang="en">Operator</span></div>
           <a href="#upload" data-v="upload" data-op><span lang="bg">Качване на фактури</span><span lang="en">Upload invoices</span></a>
           <a href="#orgs" data-v="orgs" data-op><span lang="bg">Данни за сдружителите</span><span lang="en">Member data</span></a>
@@ -115,6 +116,17 @@
         </div>
 
         <!-- TechCare form -->
+        <!-- resources: links to technical information and software, for members and operators (member/resources.php) -->
+        <div class="mbView" data-v="resources">
+          <h2><span lang="bg">Ресурси</span><span lang="en">Resources</span></h2>
+          <div class="card rsIntro">
+            <p><b><span lang="bg">Уважаеми колеги,</span><span lang="en">Dear colleagues,</span></b></p>
+            <p><span lang="bg">В тази секция възнамеряваме да поставяме полезни връзки към бази знания и софтуер, които да Ви подпомагат в настройката и управлението на Вашите мрежи и комуникационно оборудване.</span><span lang="en">In this section we intend to share useful links to knowledge bases and software that can help you configure and manage your networks and communication equipment.</span></p>
+            <p><span lang="bg">Ще очакваме Вие да ни подсказвате своевременно какви ресурси са Ви нужни, тъй като всяка мрежа е специфична. С предимство ще добавяме материали, към които повече колеги са проявили интерес или които се отнасят до най-разпространеното сред нашите сдружители оборудване (MikroTik, Cisco и др.).</span><span lang="en">Every network is different, so we count on you to let us know which resources you need. We will give priority to materials that several colleagues have asked for, or that cover the equipment most widely used among our members (MikroTik, Cisco and others).</span></p>
+          </div>
+          <div class="rsList" id="rsList"></div>
+        </div>
+
         <div class="mbView" data-v="techcare">
           <h2>NRN TechCare</h2>
           <form class="card mbNarrow" id="ticketForm" novalidate>

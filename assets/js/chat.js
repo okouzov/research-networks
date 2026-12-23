@@ -27,7 +27,7 @@
   const save = () => { try { sessionStorage.setItem('nrn.chat', JSON.stringify(hist.slice(-12))); } catch (e) {} };
 
   function draw() {
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>'; btn.append(el('span', '', T('Попитайте ни', 'Ask us')));
+    btn.innerHTML = '<img src="assets/img/ai-assistant.svg" alt="">'; btn.append(el('span', '', T('Попитайте ни', 'Ask us')));
     title.innerHTML = T('AI асистент на <i>NRN BG</i>', '<i>NRN BG</i> AI assistant'); box.setAttribute('aria-label', title.textContent);
     ta.placeholder = T('Вашият въпрос…', 'Your question…'); ta.setAttribute('aria-label', ta.placeholder); go.title = T('Изпрати', 'Send'); go.setAttribute('aria-label', go.title); x.setAttribute('aria-label', T('Затвори', 'Close')); clr.title = T('Нов разговор', 'New chat'); clr.setAttribute('aria-label', clr.title);
     note.textContent = T('Разговаряте с изкуствен интелект, който може и да греши. Моля, не въвеждайте лични данни.', 'You are chatting with artificial intelligence, which can make mistakes. Please do not enter personal data.');

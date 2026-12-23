@@ -1,6 +1,7 @@
 /* the assistant (chatbot), loaded together with assets/js/chat.js */
 .cbBtn{position:fixed;right:22px;bottom:22px;z-index:900;display:flex;align-items:center;gap:10px;padding:13px 20px;border:0;border-radius:999px;cursor:pointer;font:600 15px var(--fb,inherit);color:var(--on);background:linear-gradient(90deg,var(--cy),var(--vi));box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.cbBtn svg{width:20px;height:20px}
+.cbBtn{padding:7px 20px 7px 12px}
+.cbBtn img{width:48px;height:auto;display:block}
 .cb{position:fixed;right:22px;bottom:22px;z-index:901;width:min(410px,calc(100vw - 24px));height:min(620px,calc(100dvh - 90px));display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#0a1226;color:#e8eefc;border:1px solid rgba(120,150,220,.35);box-shadow:0 24px 70px rgba(0,0,0,.5);font-size:15px;line-height:1.5}
 .cb[hidden],.cbBtn[hidden]{display:none}
 .cbHead{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid rgba(120,150,220,.25)}
@@ -20,9 +21,9 @@
 .cbAsk{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .cbForm{display:flex;gap:8px;padding:12px 14px 8px;border-top:1px solid rgba(120,150,220,.25)}
 .cbForm textarea{flex:1;scrollbar-width:none;resize:none;height:44px;padding:10px 12px;border-radius:12px;border:1px solid rgba(120,150,220,.4);background:transparent;color:inherit;font:inherit}
-.cbForm button{width:50px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;transition:transform .15s}
+.cbForm button{width:56px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;transition:transform .15s}
 .cbForm button:hover{transform:scale(1.1)}
-.cbForm button img{width:50px;height:auto;display:block}
+.cbForm button img{width:56px;height:auto;display:block}
 .cbForm button:disabled{opacity:.45;cursor:default}
 .cbNote{padding:0 16px 10px;font-size:12px;opacity:.75;line-height:1.4}
 html[data-theme=light] .cb{background:#fff;color:#14203a}

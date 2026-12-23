@@ -419,3 +419,17 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   /* the member area reports which view is open: RN.stat('mv', {mv}) on a switch, RN.stat('beat', {mv}) once a minute */
   RN.stat = (e, o) => send(Object.assign({ e }, o));
 })();
+
+/* ---- the assistant (chatbot), on trial ----
+   Loaded only in a browser where a page was opened with ?chat=1 (button in the operator's "Чатбот" view), and only while
+   an operator is signed in; everybody else sees nothing. */
+(() => {
+  const page = document.body && document.body.dataset.page;
+  if (!page || page === 'member' || !/^https?:$/.test(location.protocol)) return;
+  try { if (new URLSearchParams(location.search).has('chat')) localStorage.setItem('nrn.chatOn', '1'); if (localStorage.getItem('nrn.chatOn') !== '1') return; } catch (e) { return; }
+  fetch('member/chat.php?a=on', { credentials: 'same-origin' }).then(r => r.json()).then(d => {
+    if (!d.ok || !d.on) return;
+    const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'assets/css/chat.css'; document.head.append(c);
+    const s = document.createElement('script'); s.src = 'assets/js/chat.js'; document.body.append(s);
+  }).catch(() => {});
+})();

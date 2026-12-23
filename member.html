@@ -50,6 +50,7 @@
           <a href="#payments" data-v="payments" data-op><span lang="bg">Плащания</span><span lang="en">Payments</span></a>
           <a href="#stats" data-v="stats" data-op><span lang="bg">Статистика</span><span lang="en">Statistics</span></a>
           <a href="#tickets" data-v="tickets" data-op><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></a>
+          <a href="#chat" data-v="chat" data-op><span lang="bg">Чатбот</span><span lang="en">Chatbot</span></a>
           <a href="#mail" data-v="mail" data-op><span lang="bg">Поща</span><span lang="en">E-mail</span></a>
         </nav>
         <button class="btn mbWide" id="logoutBtn" type="button"><span lang="bg">Изход</span><span lang="en">Sign out</span></button>
@@ -278,6 +279,25 @@
           <div id="tkList"></div>
         </div>
         <!-- operator: e-mail settings for TechCare notifications -->
+        <div class="mbView" data-v="chat">
+          <h2><span lang="bg">Чатбот</span><span lang="en">Chatbot</span></h2>
+          <p class="note mbSmall"><span lang="bg">Помощникът отговаря само по публичните страници на сайта и няма достъп до данните на сдружителите. Засега е на проба: виждат го само оператори, докато са влезли в профила си.</span><span lang="en">The assistant answers only from the public pages of the site and has no access to member data. It is on trial for now: only operators see it, while they are signed in.</span></p>
+          <form class="card mbNarrow" id="chatForm" novalidate>
+            <div class="mbRow2">
+              <label class="mbField"><span><span lang="bg">Модел</span><span lang="en">Model</span></span><select name="model"></select></label>
+              <label class="mbField"><span><span lang="bg">Месечен таван, $</span><span lang="en">Monthly limit, $</span></span><input name="limit" inputmode="decimal" autocomplete="off"></label>
+            </div>
+            <label class="mbField"><span><span lang="bg">API ключ за избрания модел</span><span lang="en">API key for the chosen model</span></span><input name="key" type="password" autocomplete="new-password"></label>
+            <label class="mbCheck mbSmall" id="chatClearWrap" hidden><input type="checkbox" name="clear"><span></span> <span lang="bg">Изтрий запазения ключ</span><span lang="en">Remove the saved key</span></label>
+            <p class="note mbSmall" id="chatUse"></p>
+            <p class="mbErr" hidden></p><p class="mbOk" hidden></p>
+            <div class="mbBtns">
+              <button class="btn pri" type="submit"><span lang="bg">Запази</span><span lang="en">Save</span></button>
+              <a class="btn" id="chatOpen" href="home.html?chat=1" hidden><span lang="bg">Отвори чата в сайта</span><span lang="en">Open the chat on the site</span> →</a>
+            </div>
+          </form>
+        </div>
+
         <div class="mbView" data-v="mail">
           <h2><span lang="bg">Поща за известия</span><span lang="en">Notification e-mail</span></h2>
           <p class="note mbSmall"><span lang="bg">Известията за нови заявки в NRN TechCare се изпращат през реална пощенска кутия (SMTP), за да не попадат в спам. Въведете данните на кутията, от която да се изпраща — например служебна поща на домейна или Gmail с „парола за приложение“. Паролата се пази на сървъра и не се показва отново.</span><span lang="en">Notifications about new NRN TechCare requests are sent through a real mailbox (SMTP) so that they do not end up in spam. Enter the details of the mailbox to send from — for example a mailbox on the organisation’s domain, or Gmail with an “app password”. The password is kept on the server and is never shown again.</span></p>

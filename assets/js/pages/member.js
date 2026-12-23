@@ -73,7 +73,7 @@ function show(v) {
   $$('.mbView').forEach(s => s.hidden = s.dataset.v !== v);
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   if (ME && ME.kind === 'member' && RN.stat) { RN.stat('mv', { mv: v }); stTimer(v); }
-  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, resources: loadResources, stats: () => RN.stats && RN.stats.show(), monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
+  ({ invoices: loadInvoices, upload: () => { UP_ORG = ''; upMsg(); fillUpload(); }, orgs: renderOrgs, balance: () => setBalMode(balMode), tickets: loadTickets, mail: loadMail, chat: loadChat, resources: loadResources, stats: () => RN.stats && RN.stats.show(), monitoring: () => RN.netmon && RN.netmon.show(), payments: () => RN.payments && RN.payments.show() }[v] || (() => {}))();
 }
 $('#mbNav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); show(a.dataset.v); });
 
@@ -581,6 +581,28 @@ $('#tkList').addEventListener('change', async e => { const c = e.target.closest(
 $('#tkList').addEventListener('click', async e => { const b = e.target.closest('[data-del]'); if (!b) return; const card = b.closest('[data-id]');
   if (!confirm(RN.lang === 'en' ? 'Delete this request and its attachments?' : 'Да изтрия ли заявката и прикачените файлове?')) return;
   try { await api('ticket_update', { json: { id: card.dataset.id, delete: true } }); card.remove(); } catch (x) { alert(RN.lang === 'en' ? x.en : x.bg); } });
+
+/* ---------- operator: the assistant (chatbot) ---------- */
+let CHAT = null;
+async function loadChat() {
+  const f = $('#chatForm'); msg(f);
+  try { CHAT = (await api('get', { url: 'member/chat.php' })).chat; } catch (x) { msg(f, x); return; }
+  f.model.innerHTML = CHAT.models.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  f.model.value = CHAT.model; f.limit.value = String(CHAT.limit).replace('.', RN.lang === 'en' ? '.' : ','); drawChat();
+}
+function drawChat() {
+  const f = $('#chatForm'), m = CHAT.models.find(x => x.id === f.model.value) || {}, usd = en => CHAT.usd.toLocaleString(en ? 'en' : 'bg', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  f.key.value = ''; f.clear.checked = false; f.key.placeholder = m.has_key ? '••••••••' : ''; $('#chatClearWrap').hidden = !m.has_key;
+  $('#chatUse').innerHTML = L(`Този месец: ${CHAT.n} ${CHAT.n === 1 ? 'въпрос' : 'въпроса'}, около ${usd(false)} $. Ключът се пази на сървъра и не се показва отново.`, `This month: ${CHAT.n} ${CHAT.n === 1 ? 'question' : 'questions'}, about $${usd(true)}. The key is kept on the server and is never shown again.`);
+  $('#chatOpen').hidden = !(CHAT.models.find(x => x.id === CHAT.model) || {}).has_key;
+}
+$('#chatForm').model.addEventListener('change', () => CHAT && drawChat());
+$('#chatForm').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, btn = f.querySelector('button'); msg(f); busy(btn, true);
+  try { CHAT = (await api('save', { url: 'member/chat.php', json: { model: f.model.value, limit: f.limit.value, key: f.key.value, clear: f.clear.checked } })).chat; drawChat(); msg(f, null, ['Запазено.', 'Saved.']); }
+  catch (x) { msg(f, x); }
+  busy(btn, false);
+});
 
 /* ---------- operator: notification e-mail (SMTP) ---------- */
 async function loadMail() {

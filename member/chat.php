@@ -34,7 +34,7 @@ function with_chat(callable $fn) {
 function chat_month(): string { return substr(stats_day(), 0, 7); }
 function chat_public(array $s): array {
   $u = $s['use'][chat_month()] ?? ['n' => 0, 'usd' => 0];
-  return ['model' => $s['model'], 'limit' => $s['limit'], 'n' => $u['n'], 'usd' => round($u['usd'], 4),
+  return ['model' => $s['model'], 'limit' => $s['limit'], 'n' => $u['n'], 'usd' => round($u['usd'], 4), 'last' => $s['last'] ?? null,
     'models' => array_map(fn($id, $m) => ['id' => $id, 'name' => $m['name'], 'has_key' => ($s['keys'][$id] ?? '') !== ''], array_keys(NRN_CHAT_MODELS), NRN_CHAT_MODELS)];
 }
 
@@ -94,15 +94,16 @@ if ($id === 'claude') {
   $hd = ["Authorization: Bearer $key"];
   $body += ['messages' => [['role' => 'system', 'content' => $sys], ...$msgs], 'stream_options' => ['include_usage' => true]];
 }
-$buf = $raw = $why = ''; $any = false; $got = 0; $use = null;
+$buf = $raw = $why = ''; $any = false; $got = 0; $use = null; $by = '';   // $by: the model the provider says has answered
 $c = curl_init(getenv('NRN_CHAT_URL') ?: $m['url']);   // NRN_CHAT_URL: a stand-in server for local tests
 curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_HTTPHEADER => [...$hd, 'Content-Type: application/json'], CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
-  CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 60, CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf, &$raw, &$use, &$any, &$why, &$got) {
+  CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 60, CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf, &$raw, &$use, &$any, &$why, &$got, &$by) {
     $buf .= $d; if (strlen($raw) < 2000) $raw .= $d;
     while (($p = strpos($buf, "\n")) !== false) {
       $ln = trim(substr($buf, 0, $p)); $buf = substr($buf, $p + 1);
       $e = str_starts_with($ln, 'data:') ? json_decode(substr($ln, 5), true) : null;
       if (!is_array($e)) continue;
+      $by = $e['model'] ?? $e['message']['model'] ?? $by;
       if (isset($e['type'])) {   // Claude
         $t = $e['type'] === 'content_block_delta' ? ($e['delta']['text'] ?? '') : '';
         if ($e['type'] === 'message_start') { $u = $e['message']['usage'] ?? []; $use = [$u['input_tokens'] ?? 0, $u['cache_read_input_tokens'] ?? 0, $u['cache_creation_input_tokens'] ?? 0, 0]; }
@@ -126,7 +127,7 @@ $code = curl_getinfo($c, CURLINFO_RESPONSE_CODE);
 if ($code === 200) {             // no count from the provider -> a cautious estimate, so the limit always works
   $use ??= [0, 0, (int) (mb_strlen($sys) / 1.5), $got + 1000];
   $usd = array_sum(array_map(fn($n, $p) => $n * $p, $use, $m['price'])) / 1e6;
-  with_chat(function (&$s) use ($usd) { $k = chat_month(); $u = $s['use'][$k] ?? ['n' => 0, 'usd' => 0]; $s['use'][$k] = ['n' => $u['n'] + 1, 'usd' => round($u['usd'] + $usd, 7)]; });
+  with_chat(function (&$s) use ($usd, $by) { if (is_string($by) && $by !== '') $s['last'] = ['model' => mb_substr($by, 0, 80), 'at' => time()]; $k = chat_month(); $u = $s['use'][$k] ?? ['n' => 0, 'usd' => 0]; $s['use'][$k] = ['n' => $u['n'] + 1, 'usd' => round($u['usd'] + $usd, 7)]; });
 }
 if ($code !== 200 || !$any) {
   error_log("nrn chat: $id HTTP $code " . curl_error($c) . " $why " . preg_replace('/(sk-|key)[\w*-]{6,}/i', '$1…', substr($raw, 0, 400)));

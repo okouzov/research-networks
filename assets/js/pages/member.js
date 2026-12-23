@@ -594,6 +594,8 @@ function drawChat() {
   const f = $('#chatForm'), m = CHAT.models.find(x => x.id === f.model.value) || {}, usd = en => CHAT.usd.toLocaleString(en ? 'en' : 'bg', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
   f.key.value = ''; f.clear.checked = false; f.key.placeholder = m.has_key ? '••••••••' : ''; $('#chatClearWrap').hidden = !m.has_key;
   $('#chatUse').innerHTML = L(`Този месец: ${CHAT.n} ${CHAT.n === 1 ? 'въпрос' : 'въпроса'}, около ${usd(false)} $. Ключът се пази на сървъра и не се показва отново.`, `This month: ${CHAT.n} ${CHAT.n === 1 ? 'question' : 'questions'}, about $${usd(true)}. The key is kept on the server and is never shown again.`);
+  const la = CHAT.last, at = en => new Date(la.at * 1000).toLocaleString(en ? 'en-GB' : 'bg-BG', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  $('#chatLast').hidden = !la; if (la) $('#chatLast').innerHTML = L(`Последно отговори: <b>${esc(la.model)}</b>, ${at(false)}`, `Last answered by: <b>${esc(la.model)}</b>, ${at(true)}`);
   $('#chatOpen').hidden = !(CHAT.models.find(x => x.id === CHAT.model) || {}).has_key;
 }
 $('#chatForm').model.addEventListener('change', () => CHAT && drawChat());

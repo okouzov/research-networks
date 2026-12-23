@@ -1172,6 +1172,10 @@ body[data-page="sources"] .phero{padding-bottom:24px}body[data-page="sources"] .
 .mbNav a:hover{color:var(--tx);background:rgba(120,170,255,.08)}
 .mbNav a.on{color:var(--on);background:var(--cy)}
 .mbNav a[hidden],.mbNavOp[hidden]{display:none}
+.mbNav a.mbNavChat{padding:5px 12px;background:#0c2a6e;border:1px solid #4a7be0}
+.mbNav a.mbNavChat:hover{background:#16409a}
+.mbNav a.mbNavChat.on{background:#0c2a6e;box-shadow:0 0 0 2px var(--cy)}
+.mbNavChat img{height:25px;width:auto;display:block}
 .mbNavOp{margin:10px 12px 4px;font:600 11px var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--am)}
 .mbBody h2{font-size:30px;margin:0 0 18px}
 .mbHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}

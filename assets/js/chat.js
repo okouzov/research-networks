@@ -1,5 +1,5 @@
-/* The assistant (chatbot) of the public pages. ON TRIAL: core.js loads this file only for a signed-in operator who opened
-   the chat from the "Чатбот" view; member/chat.php refuses everybody else. The conversation stays in this browser tab. */
+/* The assistant (chatbot) of the public pages; core.js loads this file when member/chat.php says the chat is available.
+   The conversation stays in this browser tab. */
 (() => {
   const lang = () => document.documentElement.dataset.lang === 'en' ? 'en' : 'bg', T = (b, e) => lang() === 'en' ? e : b;
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
@@ -14,9 +14,10 @@
 
   const btn = el('button', 'cbBtn'); btn.type = 'button';
   const box = el('div', 'cb'); box.hidden = true; box.setAttribute('role', 'dialog');
-  const log = el('div', 'cbLog'), form = el('form', 'cbForm'), ta = el('textarea'), go = el('button', '', '➤'), note = el('div', 'cbNote'), head = el('div', 'cbHead'), title = el('b'), clr = el('button', '', '↺'), x = el('button', '', '×'), lab = el('div', 'cbLab');
+  const log = el('div', 'cbLog'), form = el('form', 'cbForm'), ta = el('textarea'), go = el('button'), note = el('div', 'cbNote'), head = el('div', 'cbHead'), title = el('b'), clr = el('button', '', '↺'), x = el('button', '', '×');
+  const logo = el('img'); logo.src = 'assets/img/nrn-logo-white.svg'; logo.alt = ''; go.append(logo);
   log.setAttribute('aria-live', 'polite'); clr.type = x.type = 'button'; ta.maxLength = 500;
-  head.append(title, clr, x); form.append(ta, go); box.append(head, lab, log, form, note); document.body.append(btn, box);
+  head.append(title, clr, x); form.append(ta, go); box.append(head, log, form, note); document.body.append(btn, box);
 
   // "LINKS: a.html#b, c.html" at the end of an answer becomes buttons; only pages of this site are accepted
   const parse = t => { const i = t.search(/\n?\s*\**LINKS\b/); const urls = i < 0 ? [] : [...new Set((t.slice(i).match(/\b[a-z]+\.html(?:#[\w-]+)?/g) || []).filter(u => NAMES[u.split('.')[0]]))].slice(0, 2);
@@ -27,10 +28,9 @@
 
   function draw() {
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>'; btn.append(el('span', '', T('Попитайте ни', 'Ask us')));
-    lab.textContent = T('Проба – вижда се само от оператори', 'Trial – visible to operators only');
-    title.textContent = T('Помощник на NRN BG', 'NRN BG assistant'); box.setAttribute('aria-label', title.textContent);
-    ta.placeholder = T('Вашият въпрос…', 'Your question…'); ta.setAttribute('aria-label', ta.placeholder); go.setAttribute('aria-label', T('Изпрати', 'Send')); x.setAttribute('aria-label', T('Затвори', 'Close')); clr.title = T('Нов разговор', 'New chat'); clr.setAttribute('aria-label', clr.title);
-    note.textContent = T('Отговаря изкуствен интелект и може да сгреши. Не пишете лични данни.', 'Answers come from artificial intelligence and may be wrong. Please do not enter personal data.');
+    title.textContent = T('AI асистент на NRN BG', 'NRN BG AI assistant'); box.setAttribute('aria-label', title.textContent);
+    ta.placeholder = T('Вашият въпрос…', 'Your question…'); ta.setAttribute('aria-label', ta.placeholder); go.title = T('Изпрати', 'Send'); go.setAttribute('aria-label', go.title); x.setAttribute('aria-label', T('Затвори', 'Close')); clr.title = T('Нов разговор', 'New chat'); clr.setAttribute('aria-label', clr.title);
+    note.textContent = T('Разговаряте с изкуствен интелект, който може и да греши. Моля, не въвеждайте лични данни.', 'You are chatting with artificial intelligence, which can make mistakes. Please do not enter personal data.');
     log.textContent = '';
     log.append(el('div', 'cbM a', T('Здравейте! Мога да Ви разкажа за българската научна мрежа, за мрежите по света и за услуги като eduroam. Какво Ви интересува?', 'Hello! I can tell you about the Bulgarian research network, networks around the world and services such as eduroam. What would you like to know?')));
     if (!hist.length) { const a = el('div', 'cbAsk'); ASK.forEach(q => { const b = el('button', '', q[lang() === 'en' ? 1 : 0]); b.type = 'button'; b.onclick = () => ask(b.textContent); a.append(b); }); log.append(a); }
@@ -50,8 +50,8 @@
         while ((i = b.indexOf('\n\n')) >= 0) { const d = JSON.parse(b.slice(5, i)); b = b.slice(i + 2);
           if (d.t) { const near = log.scrollHeight - log.scrollTop - log.clientHeight < 60; t += d.t; fill(n, t); if (near) down(); }
           if (d.err) err = d.err[lang()]; } }
-    } catch (e) { err = (e && e[lang()]) || T('Няма връзка с помощника. Опитайте отново.', 'The assistant cannot be reached. Please try again.'); }
-    if (err || !t) { n.classList.add('e'); n.textContent = err || T('Помощникът не успя да отговори. Опитайте отново.', 'The assistant could not answer. Please try again.'); }
+    } catch (e) { err = (e && e[lang()]) || T('Няма връзка с асистента. Опитайте отново.', 'The assistant cannot be reached. Please try again.'); }
+    if (err || !t) { n.classList.add('e'); n.textContent = err || T('Асистентът не успя да отговори. Опитайте отново.', 'The assistant could not answer. Please try again.'); }
     else { hist.push({ r: 'u', t: q }, { r: 'a', t }); save(); }
     busy = go.disabled = false; down();
   }

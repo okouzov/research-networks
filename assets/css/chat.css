@@ -19,9 +19,11 @@
 .cbAsk{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .cbForm{display:flex;gap:8px;padding:12px 14px 8px;border-top:1px solid rgba(120,150,220,.25)}
 .cbForm textarea{flex:1;scrollbar-width:none;resize:none;height:44px;padding:10px 12px;border-radius:12px;border:1px solid rgba(120,150,220,.4);background:transparent;color:inherit;font:inherit}
-.cbForm button{width:46px;border:0;border-radius:12px;background:var(--cy);color:var(--on);font-size:19px;cursor:pointer}
+.cbForm button{width:62px;border:1px solid #4a7be0;border-radius:12px;background:#0c2a6e;cursor:pointer;display:grid;place-items:center}
+.cbForm button:hover{background:#16409a}
+.cbForm button img{width:42px;height:auto;display:block}
 .cbForm button:disabled{opacity:.45;cursor:default}
 .cbNote{padding:0 16px 10px;font-size:12px;opacity:.75;line-height:1.4}
-.cbLab{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12.5px;background:rgba(255,181,71,.14);border-bottom:1px solid rgba(255,181,71,.35)}
-html[data-theme=light] .cb,html[data-theme=light] html[data-theme=light] .cbM.a{background:#eef3fb}
+html[data-theme=light] .cb{background:#fff;color:#14203a}
+html[data-theme=light] .cbM.a{background:#eef3fb}
 @media(max-width:520px){.cb{right:0;left:0;bottom:0;width:100%;height:88dvh;border-radius:18px 18px 0 0}.cbBtn{right:14px;bottom:14px}}

@@ -50,8 +50,8 @@
           <a href="#payments" data-v="payments" data-op><span lang="bg">Плащания</span><span lang="en">Payments</span></a>
           <a href="#stats" data-v="stats" data-op><span lang="bg">Статистика</span><span lang="en">Statistics</span></a>
           <a href="#tickets" data-v="tickets" data-op><span lang="bg">Заявки TechCare</span><span lang="en">TechCare requests</span></a>
-          <a href="#chat" data-v="chat" data-op><span lang="bg">Чатбот</span><span lang="en">Chatbot</span></a>
           <a href="#mail" data-v="mail" data-op><span lang="bg">Поща</span><span lang="en">E-mail</span></a>
+          <a class="mbNavChat" href="#chat" data-v="chat" data-op title="Чатбот / Chatbot" aria-label="Чатбот / Chatbot"><img src="assets/img/nrn-logo-white.svg" alt=""></a>
         </nav>
         <button class="btn mbWide" id="logoutBtn" type="button"><span lang="bg">Изход</span><span lang="en">Sign out</span></button>
       </aside>
@@ -281,13 +281,13 @@
         <!-- operator: e-mail settings for TechCare notifications -->
         <div class="mbView" data-v="chat">
           <h2><span lang="bg">Чатбот</span><span lang="en">Chatbot</span></h2>
-          <p class="note mbSmall"><span lang="bg">Помощникът отговаря само по публичните страници на сайта и няма достъп до данните на сдружителите. Засега е на проба: виждат го само оператори, докато са влезли в профила си.</span><span lang="en">The assistant answers only from the public pages of the site and has no access to member data. It is on trial for now: only operators see it, while they are signed in.</span></p>
+          <p class="note mbSmall"><span lang="bg">AI асистентът е достъпен за всички посетители на публичните страници. Отговаря само по техните текстове и няма достъп до данните на сдружителите. За да го спрете, изтрийте запазения ключ.</span><span lang="en">The AI assistant is available to all visitors of the public pages. It answers only from their texts and has no access to member data. To switch it off, remove the saved key.</span></p>
           <form class="card mbNarrow" id="chatForm" novalidate>
             <div class="mbRow2">
-              <label class="mbField"><span><span lang="bg">Модел</span><span lang="en">Model</span></span><select name="model"></select></label>
+              <label class="mbField"><span><span lang="bg">Модел</span><span lang="en">Model</span></span><input name="model" readonly tabindex="-1"></label>
               <label class="mbField"><span><span lang="bg">Месечен таван, $</span><span lang="en">Monthly limit, $</span></span><input name="limit" inputmode="decimal" autocomplete="off"></label>
             </div>
-            <label class="mbField"><span><span lang="bg">API ключ за избрания модел</span><span lang="en">API key for the chosen model</span></span><input name="key" type="password" autocomplete="new-password"></label>
+            <label class="mbField"><span><span lang="bg">API ключ от OpenAI</span><span lang="en">OpenAI API key</span></span><input name="key" type="password" autocomplete="new-password"></label>
             <label class="mbCheck mbSmall" id="chatClearWrap" hidden><input type="checkbox" name="clear"><span></span> <span lang="bg">Изтрий запазения ключ</span><span lang="en">Remove the saved key</span></label>
             <p class="note mbSmall" id="chatUse"></p>
             <p class="note mbSmall" id="chatLast" hidden></p>

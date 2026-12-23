@@ -587,21 +587,21 @@ let CHAT = null;
 async function loadChat() {
   const f = $('#chatForm'); msg(f);
   try { CHAT = (await api('get', { url: 'member/chat.php' })).chat; } catch (x) { msg(f, x); return; }
-  f.model.innerHTML = CHAT.models.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
-  f.model.value = CHAT.model; f.limit.value = String(CHAT.limit).replace('.', RN.lang === 'en' ? '.' : ','); drawChat();
+  f.limit.value = String(CHAT.limit).replace('.', RN.lang === 'en' ? '.' : ','); drawChat();
 }
 function drawChat() {
-  const f = $('#chatForm'), m = CHAT.models.find(x => x.id === f.model.value) || {}, usd = en => CHAT.usd.toLocaleString(en ? 'en' : 'bg', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  f.key.value = ''; f.clear.checked = false; f.key.placeholder = m.has_key ? '••••••••' : ''; $('#chatClearWrap').hidden = !m.has_key;
+  const f = $('#chatForm'), usd = en => CHAT.usd.toLocaleString(en ? 'en' : 'bg', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  f.model.value = CHAT.name; f.key.value = ''; f.clear.checked = false; f.key.placeholder = CHAT.has_key ? '••••••••' : ''; $('#chatClearWrap').hidden = !CHAT.has_key;
   $('#chatUse').innerHTML = L(`Този месец: ${CHAT.n} ${CHAT.n === 1 ? 'въпрос' : 'въпроса'}, около ${usd(false)} $. Ключът се пази на сървъра и не се показва отново.`, `This month: ${CHAT.n} ${CHAT.n === 1 ? 'question' : 'questions'}, about $${usd(true)}. The key is kept on the server and is never shown again.`);
-  const la = CHAT.last, at = en => new Date(la.at * 1000).toLocaleString(en ? 'en-GB' : 'bg-BG', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const la = CHAT.last, er = CHAT.err, at = (en, o = la) => new Date(o.at * 1000).toLocaleString(en ? 'en-GB' : 'bg-BG', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   $('#chatLast').hidden = !la; if (la) $('#chatLast').innerHTML = L(`Последно отговори: <b>${esc(la.model)}</b>, ${at(false)}`, `Last answered by: <b>${esc(la.model)}</b>, ${at(true)}`);
-  $('#chatOpen').hidden = !(CHAT.models.find(x => x.id === CHAT.model) || {}).has_key;
+  const why = er && ({ 401: ['ключът не е приет', 'the key was not accepted'], 402: ['кредитът е изчерпан', 'the credit has run out'], 429: ['кредитът или лимитът в OpenAI е изчерпан, или има твърде много въпроси', 'the OpenAI credit or limit is used up, or there are too many questions'], 403: ['няма достъп до модела', 'no access to the model'], 404: ['няма достъп до модела', 'no access to the model'] }[er.code] || ['няма отговор от OpenAI', 'no answer from OpenAI']);
+  if (er) msg(f, { bg: `Последният въпрос остана без отговор (${at(false, er)}): ${why[0]}.`, en: `The last question was not answered (${at(true, er)}): ${why[1]}.` });
+  $('#chatOpen').hidden = !CHAT.has_key;
 }
-$('#chatForm').model.addEventListener('change', () => CHAT && drawChat());
 $('#chatForm').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, btn = f.querySelector('button'); msg(f); busy(btn, true);
-  try { CHAT = (await api('save', { url: 'member/chat.php', json: { model: f.model.value, limit: f.limit.value, key: f.key.value, clear: f.clear.checked } })).chat; drawChat(); msg(f, null, ['Запазено.', 'Saved.']); }
+  try { CHAT = (await api('save', { url: 'member/chat.php', json: { limit: f.limit.value, key: f.key.value, clear: f.clear.checked } })).chat; drawChat(); msg(f, null, ['Запазено.', 'Saved.']); }
   catch (x) { msg(f, x); }
   busy(btn, false);
 });

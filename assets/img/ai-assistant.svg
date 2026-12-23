@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 118" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- headband -->
+  <path d="M17 58C17 26 38 9 64 9s47 17 47 49" stroke="#0b2358" stroke-width="15"/>
+  <path d="M17 58C17 26 38 9 64 9s47 17 47 49" stroke="#3ab8ff" stroke-width="9"/>
+  <!-- head -->
+  <ellipse cx="64" cy="68" rx="45" ry="44" fill="#f3f6ff" stroke="#0b2358" stroke-width="4"/>
+  <path d="M23 82c7 17 23 28 41 28s34-11 41-28c-10 11-24 17-41 17s-31-6-41-17Z" fill="#c6d3f0"/>
+  <path d="M40 37c4-4 10-6 16-7" stroke="#fff" stroke-width="5"/>
+  <!-- face -->
+  <rect x="26" y="44" width="76" height="46" rx="22" fill="#061a4f"/>
+  <path d="M36 57c2-3 5-5 9-6" stroke="#fff" stroke-width="4" opacity=".9"/>
+  <path d="M39 70c2-9 14-9 16 0M73 70c2-9 14-9 16 0" stroke="#3ee6ff" stroke-width="6"/>
+  <path d="M55.500 75.500h17c0 11-17 11-17 0Z" fill="#3ee6ff" stroke="#3ee6ff" stroke-width="2"/>
+  <!-- ear cups -->
+  <rect x="3" y="48" width="21" height="40" rx="10.500" fill="#3ab8ff" stroke="#0b2358" stroke-width="4"/>
+  <rect x="104" y="48" width="21" height="40" rx="10.500" fill="#3ab8ff" stroke="#0b2358" stroke-width="4"/>
+  <path d="M10.500 58v9M117.500 58v9" stroke="#fff" stroke-width="4" opacity=".9"/>
+  <!-- microphone -->
+  <path d="M114 87c-1 11-11 16-27 17" stroke="#0b2358" stroke-width="10"/>
+  <path d="M114 87c-1 11-11 16-27 17" stroke="#5f86d6" stroke-width="5"/>
+  <rect x="66" y="96" width="24" height="16" rx="8" fill="#1f7bff" stroke="#0b2358" stroke-width="4"/>
+  <path d="M73 102h6" stroke="#fff" stroke-width="3" opacity=".9"/>
+</svg>

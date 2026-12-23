@@ -15,7 +15,7 @@
   const btn = el('button', 'cbBtn'); btn.type = 'button';
   const box = el('div', 'cb'); box.hidden = true; box.setAttribute('role', 'dialog');
   const log = el('div', 'cbLog'), form = el('form', 'cbForm'), ta = el('textarea'), go = el('button'), note = el('div', 'cbNote'), head = el('div', 'cbHead'), title = el('b'), clr = el('button', '', '↺'), x = el('button', '', '×');
-  const logo = el('img'); logo.src = 'assets/img/nrn-logo-white.svg'; logo.alt = ''; go.append(logo);
+  const logo = el('img'); logo.src = 'assets/img/ai-assistant.svg'; logo.alt = ''; go.append(logo);
   log.setAttribute('aria-live', 'polite'); clr.type = x.type = 'button'; ta.maxLength = 500;
   head.append(title, clr, x); form.append(ta, go); box.append(head, log, form, note); document.body.append(btn, box);
 

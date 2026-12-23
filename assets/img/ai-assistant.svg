@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-10 0 148 118" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <!-- headband -->
   <path d="M11 54C13 25 36 9 64 9s51 16 53 45" stroke="#0b2358" stroke-width="15"/>
-  <path d="M11 54C13 25 36 9 64 9s51 16 53 45" stroke="#3ab8ff" stroke-width="9"/>
+  <path d="M11 54C13 25 36 9 64 9s51 16 53 45" stroke="#3ee6ff" stroke-width="9"/>
   <!-- head -->
-  <ellipse cx="64" cy="69" rx="47" ry="44" fill="#f3f6ff" stroke="#0b2358" stroke-width="4"/>
-  <path d="M21 83c7 17 24 28 43 28s36-11 43-28c-10 11-25 17-43 17s-33-6-43-17Z" fill="#c6d3f0"/>
+  <ellipse cx="64" cy="69" rx="47" ry="44" fill="#f6f7fa" stroke="#0b2358" stroke-width="4"/>
+  <path d="M21 83c7 17 24 28 43 28s36-11 43-28c-10 11-25 17-43 17s-33-6-43-17Z" fill="#d8dbe4"/>
   <path d="M40 38c4-4 10-6 16-7" stroke="#fff" stroke-width="5"/>
   <!-- face -->
   <rect x="27" y="45" width="74" height="46" rx="22" fill="#061a4f"/>
@@ -13,15 +13,14 @@
   <path d="M55.500 76.500h17c0 11-17 11-17 0Z" fill="#3ee6ff" stroke="#3ee6ff" stroke-width="2"/>
   <!-- ear cups: rounded outwards, curved in along the head -->
   <g id="cup">
-    <path d="M21 50C17 45 11 44 6 46C-4 50-7 61-7 71C-7 84 0 96 11 96C15 96 18 94 20 91C15 78 15 63 21 50Z" fill="#3ab8ff"/>
-    <path d="M-6 78C-4 89 2 96 11 96C15 96 18 94 20 91C18.500 87 17.500 83 17 79C9 85 0 84-6 78Z" fill="#1f8fe6"/>
+    <path d="M21 50C17 45 11 44 6 46C-4 50-7 61-7 71C-7 84 0 96 11 96C15 96 18 94 20 91C15 78 15 63 21 50Z" fill="#3ee6ff"/>
     <path d="M21 50C17 45 11 44 6 46C-4 50-7 61-7 71C-7 84 0 96 11 96C15 96 18 94 20 91C15 78 15 63 21 50Z" stroke="#0b2358" stroke-width="4"/>
     <path d="M4 56c-3 4-4 8-4 13" stroke="#fff" stroke-width="4.500" opacity=".9"/>
   </g>
   <use xlink:href="#cup" href="#cup" transform="matrix(-1 0 0 1 128 0)"/>
   <!-- microphone -->
   <path d="M117 91c-1 10-12 14-29 14" stroke="#0b2358" stroke-width="10"/>
-  <path d="M117 91c-1 10-12 14-29 14" stroke="#5f86d6" stroke-width="5"/>
-  <rect x="66" y="97" width="24" height="16" rx="8" fill="#1f7bff" stroke="#0b2358" stroke-width="4"/>
+  <path d="M117 91c-1 10-12 14-29 14" stroke="#3ee6ff" stroke-width="5"/>
+  <rect x="66" y="97" width="24" height="16" rx="8" fill="#3ee6ff" stroke="#0b2358" stroke-width="4"/>
   <path d="M73 103h6" stroke="#fff" stroke-width="3" opacity=".9"/>
 </svg>

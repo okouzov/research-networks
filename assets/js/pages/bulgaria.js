@@ -26,12 +26,13 @@ $('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'
   const fmt = s => { s = Math.floor(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const len = () => isFinite(v.duration) && v.duration ? v.duration : +box.dataset.dur;
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const name = (el, bg, en) => { el.title = RN.lang === 'en' ? en : bg; el.setAttribute('aria-label', el.title); };
+  const name = (el, bg, en) => { const t = RN.lang === 'en' ? en : bg; if (el.title !== t) { el.title = t; el.setAttribute('aria-label', t); } };
+  const icon = (el, h) => { if (el.dataset.ic !== h) { el.dataset.ic = h; el.innerHTML = IC[h]; } };
   const ui = () => {
     const on = !v.paused && !v.ended, off = v.muted || v.volume === 0, big = box.classList.contains('big') || !!fsEl();
-    play.innerHTML = on ? IC.pause : IC.play; name(play, on ? 'Пауза' : 'Пусни (Play)', on ? 'Pause' : 'Play');
-    mute.innerHTML = off ? IC.mute : IC.vol; name(mute, off ? 'Включи звука' : 'Без звук (Mute)', off ? 'Unmute' : 'Mute');
-    full.innerHTML = IC.full; name(full, big ? 'Изход от цял екран' : 'Цял екран (Full Screen)', big ? 'Exit full screen' : 'Full screen');
+    icon(play, on ? 'pause' : 'play'); name(play, on ? 'Пауза' : 'Пусни (Play)', on ? 'Pause' : 'Play');
+    icon(mute, off ? 'mute' : 'vol'); name(mute, off ? 'Включи звука' : 'Без звук (Mute)', off ? 'Unmute' : 'Mute');
+    icon(full, 'full'); name(full, big ? 'Изход от цял екран' : 'Цял екран (Full Screen)', big ? 'Exit full screen' : 'Full screen');
     name(seek, 'Позиция в клипа', 'Position in the clip'); name(vol, 'Сила на звука', 'Volume'); name($('#nvX'), 'Затвори', 'Close');
     start.hidden = on || (v.currentTime > 0 && !v.ended);
     $('#nvTime').textContent = `${fmt(v.currentTime)} / ${fmt(Math.round(len()))}`;
@@ -41,12 +42,14 @@ $('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'
   let left = false;   /* full screen was entered and left again */
   const toggle = () => { if (v.paused || v.ended) v.play().catch(() => {}); else v.pause(); };
   const setBig = on => { box.classList.toggle('big', on); ui(); };
-  const open = () => { if (dlg.open) return; ui(); dlg.showModal(); $('#nvBig').focus({ preventScroll: true }); document.documentElement.classList.add('vpBigOn'); document.dispatchEvent(new CustomEvent('rn:tab', { detail: 'video' })); };
+  /* the page behind stands still while the window is open: its animations made the clip stutter */
+  const still = on => { RN.hold = on; document.documentElement.classList.toggle('nvOn', on); };
+  const open = () => { if (dlg.open) return; still(true); ui(); dlg.showModal(); $('#nvBig').focus({ preventScroll: true }); document.documentElement.classList.add('vpBigOn'); document.dispatchEvent(new CustomEvent('rn:tab', { detail: 'video' })); };
   link.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(); });
   if (location.hash === '#video') open();
   addEventListener('hashchange', () => { if (location.hash === '#video') open(); });
   /* closing by ✕, Esc or a click outside stops the clip and rewinds it */
-  dlg.addEventListener('close', () => { v.pause(); if (v.currentTime) v.currentTime = 0; setBig(false); document.documentElement.classList.remove('vpBigOn'); if (location.hash === '#video') history.replaceState(null, '', location.pathname + location.search); });
+  dlg.addEventListener('close', () => { v.pause(); if (v.currentTime) v.currentTime = 0; setBig(false); still(false); document.documentElement.classList.remove('vpBigOn'); const tab = $('.subnav a.on'); if (tab) document.dispatchEvent(new CustomEvent('rn:tab', { detail: tab.getAttribute('href').slice(1) })); if (location.hash === '#video') history.replaceState(null, '', location.pathname + location.search); });
   dlg.addEventListener('cancel', e => { if (box.classList.contains('big')) { e.preventDefault(); setBig(false); } });
   $('#nvX').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
@@ -251,6 +254,7 @@ function growth() {
   const DUR = 3200, HOLD = 2600, LEAD = 600;
   let raf = 0, stopped = false;
   const loop = t0 => now => {
+    if (RN.hold) { raf = requestAnimationFrame(loop(now + LEAD)); return; }
     const k = Math.max(0, Math.min(1, (now - t0) / DUR)); set(k);
     raf = requestAnimationFrame(now - t0 > DUR + HOLD ? loop(now + LEAD) : loop(t0));
   };
@@ -365,7 +369,7 @@ function uplinks() {
   };
   box.classList.add('noAnim'); b.classList.add('off'); measure(); requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove('noAnim')));
   addEventListener('resize', measure); document.addEventListener('rn:lang', measure);
-  setInterval(() => { cur ^= 1; show(cur); document.dispatchEvent(new CustomEvent('rn:heroSwap', { detail: cur })); }, 10000);
+  setInterval(() => { if (RN.hold) return; cur ^= 1; show(cur); document.dispatchEvent(new CustomEvent('rn:heroSwap', { detail: cur })); }, 10000);
 })();
 
 /* section heading swap: a section's h2 and its paragraph take turns every 10 s (same 3D flip as the hero);

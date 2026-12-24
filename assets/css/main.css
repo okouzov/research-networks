@@ -1784,7 +1784,8 @@ html[data-theme=light] .pyTable .pySub.pyPaid>*{color:#16703c}
 .rsItem i{grid-row:1/3;grid-column:2;font-style:normal;font-size:20px;color:var(--cy)}
 /* NRN BG page: "Видео" in the menu opens the clip in a small window */
 .nvDlg{border:0;padding:0;background:transparent;width:min(860px,calc(100vw - 24px),calc((100vh - 130px)*1.7778));max-width:none;overflow:visible}
-.nvDlg::backdrop{background:rgba(2,6,16,.72);backdrop-filter:blur(4px)}
+.nvDlg::backdrop{background:rgba(2,6,16,.84)}
+html.nvOn body>:not(.nvDlg),html.nvOn body>:not(.nvDlg) *,html.nvOn body>:not(.nvDlg) ::before,html.nvOn body>:not(.nvDlg) ::after{animation-play-state:paused!important}
 .nvDlg[open]{animation:fade .3s}
 .nvDlg .vpBtn{color:#e6edff;border-color:rgba(160,180,230,.3)}
 .nvDlg .vpBtn:hover{color:#3ee6ff;border-color:#3ee6ff}

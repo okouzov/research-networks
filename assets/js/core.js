@@ -223,7 +223,9 @@ RN.enhance = (root = document) => { $$('.reveal:not(.in)', root).forEach(el => r
 RN.onVisible = (el, cb = () => {}) => { let v = false; new IntersectionObserver(es => { v = es[0].isIntersecting; if (v) cb(); }).observe(el); return () => v; };
 RN.whenNear = (el, cb) => { if (RN.RM) return cb(); const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { o.disconnect(); cb(); } }, { rootMargin: '300px' }); o.observe(el); };
 RN.fitCanvas = cv => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); const ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); return { ctx, w: r.width, h: r.height }; };
-RN.loop = (el, fn) => { const vis = RN.onVisible(el); let last = performance.now(); const f = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (vis()) fn(dt, now); requestAnimationFrame(f); }; if (RN.RM) fn(0, 0); else requestAnimationFrame(f); };
+/* RN.hold = true: background animations wait (set while the clip window is open, so the picture stays smooth) */
+RN.hold = false;
+RN.loop = (el, fn) => { const vis = RN.onVisible(el); let last = performance.now(); const f = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (vis() && !RN.hold) fn(dt, now); requestAnimationFrame(f); }; if (RN.RM) fn(0, 0); else requestAnimationFrame(f); };
 
 /* photonic network background used in every page hero */
 RN.fiber = (cv, density = 15000) => {
@@ -255,7 +257,7 @@ RN.fiber = (cv, density = 15000) => {
   build(); addEventListener('resize', build);
   addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
   const vis = RN.onVisible(cv);
-  const loop = t => { if (vis() || t < 600) frame(t); requestAnimationFrame(loop); };
+  const loop = t => { if ((vis() || t < 600) && !RN.hold) frame(t); requestAnimationFrame(loop); };
   if (RN.RM) frame(0); else requestAnimationFrame(loop);
 };
 

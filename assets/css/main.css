@@ -1800,3 +1800,5 @@ html.nvOn body>:not(.nvDlg),html.nvOn body>:not(.nvDlg) *,html.nvOn body>:not(.n
 .nvStart:hover .nvBig{transform:scale(1.05);background:rgba(62,230,255,.35)}
 @media (max-width:560px){.nvDlg .vp.tv{padding-left:8px;padding-right:8px;border-radius:18px}.nvDlg .vpBar{flex-wrap:wrap;gap:8px}.nvDlg .vpSeek{order:-1;flex:1 0 100%}.nvDlg .vpTime{flex:1}.nvDlg .vpVol{display:block;width:84px}.nvDlg .vpBtn{width:38px;height:38px}.nvDlg .tvBrand{font-size:10px}.nvStart{gap:10px}.nvBig{padding:8px 20px 8px 13px;font-size:17px}}
 @media (prefers-reduced-motion:reduce){.nvDlg[open]{animation:none}.nvBig{transition:none}}
+/* "Видео" in the menu: letters in the colour of the active BG/EN button */
+.subnav.ribbon a#videoLink,html[data-theme=light] .subnav.ribbon a#videoLink{color:var(--cy)}

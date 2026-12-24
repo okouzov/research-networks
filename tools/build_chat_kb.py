@@ -11,7 +11,7 @@ CHROME = next((p for p in (r'C:\Program Files\Google\Chrome\Application\chrome.e
     r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
     r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe') if os.path.exists(p)), None)
 VOID = {'br','img','input','meta','link','hr','source','path','circle','rect','line','col','wbr','track'}
-SKIP = {'footer','script','style','svg','canvas','nav','sup','noscript','option','select'}
+SKIP = {'footer','dialog','script','style','svg','canvas','nav','sup','noscript','option','select'}
 BLOCK = {'p','h1','h2','h3','h4','h5','li','div','tr','summary','details','section','header','button','a','dt','dd','table'}
 
 class P(HTMLParser):

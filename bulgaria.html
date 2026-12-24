@@ -34,6 +34,7 @@
   <a href="#services"><span lang="bg">Услуги</span><span lang="en">Services</span></a>
   <a href="#contacts"><span lang="bg">Контакти</span><span lang="en">Contacts</span></a>
   <a href="#faq"><span lang="bg">ЧЗВ</span><span lang="en">FAQ</span></a>
+  <a href="bulgaria.html#video" id="videoLink" aria-haspopup="dialog"><span lang="bg">Видео</span><span lang="en">Video</span></a>
   <button class="memberBtn" id="memberBtn" type="button"><span class="mIco" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4.2"/><path d="M3.8 21.5c.9-4.6 4.2-7.2 8.2-7.2s7.3 2.6 8.2 7.2z"/></svg></span><span lang="bg">Вход за членове</span><span lang="en">Member Login</span></button>
 </div></nav>
 
@@ -261,6 +262,27 @@
     </div>
   </div>
 </section>
+
+<!-- "Видео" in the menu opens this window directly; the clip is downloaded only after Play -->
+<dialog class="nvDlg" id="nvDlg" aria-label="Видео / Video">
+  <div class="vp tv" id="nv" data-dur="186">
+    <span class="tvBrand">2026 COPYRIGHT © <b>NRN BG</b></span>
+    <button class="nvX" id="nvX" type="button">✕</button>
+    <div class="vpStage">
+      <video id="nvVideo" playsinline preload="none" poster="assets/video/the-essence-of-nrn.jpg" src="assets/video/the-essence-of-nrn.mp4"></video>
+      <div class="nvStart" id="nvStart"><button class="nvBig" id="nvBig" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Play</button>
+        <p><span lang="bg">За стартиране на клипа натиснете Play</span><span lang="en">To start the clip, press Play</span></p></div>
+    </div>
+    <div class="vpBar">
+      <button class="vpBtn" id="nvPlay" type="button"></button>
+      <span class="vpTime" id="nvTime">0:00 / 3:06</span>
+      <input class="vpSeek" id="nvSeek" type="range" min="0" max="1000" value="0">
+      <button class="vpBtn" id="nvMute" type="button"></button>
+      <input class="vpVol" id="nvVol" type="range" min="0" max="1" step="0.05" value="1">
+      <button class="vpBtn" id="nvFull" type="button"></button>
+    </div>
+  </div>
+</dialog>
 
 <div id="shell-footer"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>

@@ -16,6 +16,59 @@ uplinks();
 /* member login: not available yet */
 $('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'; });
 
+/* ---------- "Видео" in the menu: opens the NRN clip in a small window ---------- */
+(function clip() {
+  const link = $('#videoLink'), dlg = $('#nvDlg'); if (!link || !dlg || !dlg.showModal) return;
+  const box = $('#nv'), v = $('#nvVideo'), seek = $('#nvSeek'), vol = $('#nvVol'), play = $('#nvPlay'), mute = $('#nvMute'), full = $('#nvFull'), start = $('#nvStart');
+  const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, ln = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"', spk = '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>';
+  const IC = { play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'), pause: svg('<path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/>'),
+    vol: svg(`${spk}<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" ${ln}/>`), mute: svg(`${spk}<path d="M16 9l5 6M21 9l-5 6" ${ln}/>`), full: svg(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" ${ln}/>`) };
+  const fmt = s => { s = Math.floor(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const len = () => isFinite(v.duration) && v.duration ? v.duration : +box.dataset.dur;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const name = (el, bg, en) => { el.title = RN.lang === 'en' ? en : bg; el.setAttribute('aria-label', el.title); };
+  const ui = () => {
+    const on = !v.paused && !v.ended, off = v.muted || v.volume === 0, big = box.classList.contains('big') || !!fsEl();
+    play.innerHTML = on ? IC.pause : IC.play; name(play, on ? 'Пауза' : 'Пусни (Play)', on ? 'Pause' : 'Play');
+    mute.innerHTML = off ? IC.mute : IC.vol; name(mute, off ? 'Включи звука' : 'Без звук (Mute)', off ? 'Unmute' : 'Mute');
+    full.innerHTML = IC.full; name(full, big ? 'Изход от цял екран' : 'Цял екран (Full Screen)', big ? 'Exit full screen' : 'Full screen');
+    name(seek, 'Позиция в клипа', 'Position in the clip'); name(vol, 'Сила на звука', 'Volume'); name($('#nvX'), 'Затвори', 'Close');
+    start.hidden = on || (v.currentTime > 0 && !v.ended);
+    $('#nvTime').textContent = `${fmt(v.currentTime)} / ${fmt(Math.round(len()))}`;
+    const k = v.currentTime / len(); seek.value = Math.round(k * 1000); seek.style.setProperty('--p', k * 100 + '%');
+    vol.value = v.muted ? 0 : v.volume; vol.style.setProperty('--p', vol.value * 100 + '%');
+  };
+  let left = false;   /* full screen was entered and left again */
+  const toggle = () => { if (v.paused || v.ended) v.play().catch(() => {}); else v.pause(); };
+  const setBig = on => { box.classList.toggle('big', on); ui(); };
+  const open = () => { if (dlg.open) return; ui(); dlg.showModal(); $('#nvBig').focus({ preventScroll: true }); document.documentElement.classList.add('vpBigOn'); document.dispatchEvent(new CustomEvent('rn:tab', { detail: 'video' })); };
+  link.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(); });
+  if (location.hash === '#video') open();
+  addEventListener('hashchange', () => { if (location.hash === '#video') open(); });
+  /* closing by ✕, Esc or a click outside stops the clip and rewinds it */
+  dlg.addEventListener('close', () => { v.pause(); if (v.currentTime) v.currentTime = 0; setBig(false); document.documentElement.classList.remove('vpBigOn'); if (location.hash === '#video') history.replaceState(null, '', location.pathname + location.search); });
+  dlg.addEventListener('cancel', e => { if (box.classList.contains('big')) { e.preventDefault(); setBig(false); } });
+  $('#nvX').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  play.addEventListener('click', toggle); v.addEventListener('click', toggle); start.addEventListener('click', toggle);
+  ['play', 'pause', 'ended', 'loadedmetadata', 'volumechange', 'timeupdate', 'seeked'].forEach(x => v.addEventListener(x, ui));
+  seek.addEventListener('input', () => { v.currentTime = seek.value / 1000 * len(); });
+  vol.addEventListener('input', () => { v.volume = +vol.value; v.muted = v.volume === 0; });
+  mute.addEventListener('click', () => { if (v.muted || v.volume === 0) { v.muted = false; if (v.volume === 0) v.volume = .6; } else v.muted = true; });
+  /* full screen: the whole window with its buttons; on iPhone the system player; if both are refused, the clip fills the browser window */
+  full.addEventListener('click', () => {
+    if (fsEl()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    if (box.classList.contains('big')) return setBig(false);
+    const req = box.requestFullscreen || box.webkitRequestFullscreen;
+    if (!req) { if (v.webkitEnterFullscreen && v.readyState) v.webkitEnterFullscreen(); else setBig(true); return; }
+    const p = req.call(box); if (p && p.catch) p.catch(() => setBig(true));
+    setTimeout(() => { if (dlg.open && !fsEl() && !box.classList.contains('big') && !left) setBig(true); }, 600); left = false;   /* embedded views neither allow nor refuse */
+  });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(x => document.addEventListener(x, () => { if (fsEl()) box.classList.remove('big'); else left = true; ui(); }));
+  box.addEventListener('keydown', e => { if (e.target.matches('button,input')) return; const k = e.key.toLowerCase(); if (k === ' ') { e.preventDefault(); toggle(); } else if (k === 'f') full.click(); else if (k === 'm') mute.click(); });
+  document.addEventListener('rn:lang', ui); ui();
+})();
+
 /* ---------- 1. backbone map ---------- */
 function backbone(D) {
   const svg = $('#bgNet');

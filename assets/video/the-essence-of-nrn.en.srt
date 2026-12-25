@@ -1,0 +1,209 @@
+1
+00:00:01,250 --> 00:00:05,270
+No telescope on Earth
+is large enough to see this.
+
+2
+00:00:05,690 --> 00:00:10,600
+So scientists built a telescope
+the size of the Earth itself.
+
+3
+00:00:10,780 --> 00:00:13,550
+They linked observatories
+across the world.
+
+4
+00:00:14,110 --> 00:00:17,320
+And for the first time,
+we saw a black hole.
+
+5
+00:00:19,250 --> 00:00:22,360
+This is how science works today.
+As a network.
+
+6
+00:00:22,700 --> 00:00:26,090
+Beneath our cities and oceans
+runs another internet.
+
+7
+00:00:26,170 --> 00:00:28,250
+One built for discovery.
+
+8
+00:00:30,650 --> 00:00:34,480
+The ordinary internet carries
+billions of small things.
+
+9
+00:00:34,720 --> 00:00:36,900
+Science sends oceans.
+
+10
+00:00:37,130 --> 00:00:38,880
+So it needs a path of its own:
+
+11
+00:00:38,960 --> 00:00:42,220
+wide, predictable, with nothing lost.
+
+12
+00:00:42,950 --> 00:00:47,180
+At CERN, particles collide
+at almost the speed of light.
+
+13
+00:00:47,430 --> 00:00:50,670
+Their traces are studied
+at more than 170 centres
+
+14
+00:00:50,750 --> 00:00:53,250
+in over 40 countries.
+
+15
+00:00:53,500 --> 00:00:58,830
+And in just a few years, at least
+ten times more computing will be needed.
+
+16
+00:01:00,050 --> 00:01:05,140
+Radio telescope recordings used to travel
+by post. It took months.
+
+17
+00:01:05,340 --> 00:01:07,530
+Today they arrive live.
+
+18
+00:01:07,610 --> 00:01:12,170
+And astronomers watch a star explode
+in real time.
+
+19
+00:01:13,050 --> 00:01:16,750
+Satellites watch over the oceans,
+the forests and the ice.
+
+20
+00:01:16,920 --> 00:01:20,160
+Over the same fibres,
+their data reaches scientists.
+
+21
+00:01:20,240 --> 00:01:22,240
+And tomorrow’s weather forecast.
+
+22
+00:01:23,350 --> 00:01:26,850
+The heart of this network
+in Europe is called GÉANT.
+
+23
+00:01:27,840 --> 00:01:30,380
+43 national networks.
+
+24
+00:01:30,460 --> 00:01:32,960
+More than 50 million people.
+
+25
+00:01:33,050 --> 00:01:38,510
+In a single year, it carried 3.6 exabytes.
+
+26
+00:01:38,640 --> 00:01:40,030
+Put them on discs,
+
+27
+00:01:40,110 --> 00:01:45,470
+and the stack would reach twice as high
+as the International Space Station.
+
+28
+00:01:46,750 --> 00:01:50,280
+In 2001, a light went out.
+
+29
+00:01:50,450 --> 00:01:53,670
+Bulgaria was left outside
+the European network.
+
+30
+00:01:54,010 --> 00:01:57,670
+Two years later,
+our academic community brought it back.
+
+31
+00:01:57,930 --> 00:02:01,250
+And in 2005, seven organisations founded
+
+32
+00:02:01,330 --> 00:02:04,630
+the National Research Network Association.
+
+33
+00:02:06,200 --> 00:02:11,050
+Today its members are more than
+30 universities and research organisations.
+
+34
+00:02:11,130 --> 00:02:13,200
+13 towns and cities.
+
+35
+00:02:13,450 --> 00:02:17,190
+Two 100-gigabit links
+to Europe and the world.
+
+36
+00:02:17,460 --> 00:02:22,147
+This network carries over three quarters
+of the country’s research traffic.
+
+37
+00:02:23,000 --> 00:02:25,300
+Why does it matter to be part of it?
+
+38
+00:02:25,630 --> 00:02:28,870
+Because on its own,
+a university is an island.
+
+39
+00:02:29,000 --> 00:02:31,660
+Connected, it is part of a continent.
+
+40
+00:02:31,870 --> 00:02:36,680
+A lab in Ruse can use a supercomputer
+at the other end of Europe.
+
+41
+00:02:36,760 --> 00:02:41,580
+A student from Varna can open their laptop
+on thousands of campuses around the world.
+
+42
+00:02:41,660 --> 00:02:46,760
+And a scientist from Blagoevgrad
+can stand alongside the best in Europe.
+
+43
+00:02:48,080 --> 00:02:51,520
+The next great discovery
+could start here, too.
+
+44
+00:02:51,780 --> 00:02:53,580
+As long as we are connected.
+
+45
+00:02:54,980 --> 00:02:58,160
+National Research Network.
+
+46
+00:02:58,250 --> 00:03:01,030
+The network of Bulgarian science.

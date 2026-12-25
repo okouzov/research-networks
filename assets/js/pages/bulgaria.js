@@ -33,12 +33,30 @@ $('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'
     icon(play, on ? 'pause' : 'play'); name(play, on ? 'Пауза' : 'Пусни (Play)', on ? 'Pause' : 'Play');
     icon(mute, off ? 'mute' : 'vol'); name(mute, off ? 'Включи звука' : 'Без звук (Mute)', off ? 'Unmute' : 'Mute');
     icon(full, 'full'); name(full, big ? 'Изход от цял екран' : 'Цял екран (Full Screen)', big ? 'Exit full screen' : 'Full screen');
-    name(seek, 'Позиция в клипа', 'Position in the clip'); name(vol, 'Сила на звука', 'Volume'); name($('#nvX'), 'Затвори', 'Close');
+    name(seek, 'Позиция в клипа', 'Position in the clip'); name(vol, 'Сила на звука', 'Volume'); name($('#nvX'), 'Затвори', 'Close'); name($('#nvCC'), 'Субтитри', 'Subtitles');
     start.hidden = on || (v.currentTime > 0 && !v.ended);
     $('#nvTime').textContent = `${fmt(v.currentTime)} / ${fmt(Math.round(len()))}`;
     const k = v.currentTime / len(); seek.value = Math.round(k * 1000); seek.style.setProperty('--p', k * 100 + '%');
     vol.value = v.muted ? 0 : v.volume; vol.style.setProperty('--p', vol.value * 100 + '%');
   };
+  /* two cuts of the clip: the Bulgarian page plays the Bulgarian one, the English page the English one; each has its own subtitles, off at first */
+  const FILE = { bg: 'assets/video/the-essence-of-nrn', en: 'assets/video/the-essence-of-nrn-en' }, sub = $('#nvSub'), cc = $('#nvCC'), menu = $('#nvMenu'), subs = {};
+  let base = '', track = 'off', shown = '';
+  const ts = x => x.trim().replace(',', '.').split(':').reduce((a, n) => a * 60 + +n, 0);
+  const parse = txt => txt.replace(/\r/g, '').split(/\n{2,}/).map(b => { const l = b.split('\n'), k = l.findIndex(q => q.includes('-->')); if (k < 0) return null; const [a, z] = l[k].split('-->'); return { a: ts(a), b: ts(z), t: l.slice(k + 1).filter(Boolean) }; }).filter(Boolean);
+  const showSub = () => {
+    const c = track !== 'off' && (subs[`${base}.${track}`] || []).find(q => v.currentTime >= q.a && v.currentTime <= q.b), t = c ? c.t.join('\n') : ''; if (t === shown) return; shown = t; sub.textContent = '';
+    if (t) { const s = document.createElement('span'); c.t.forEach((x, i) => { if (i) s.append(document.createElement('br')); s.append(x); }); sub.append(s); }
+  };
+  const menuUi = () => { menu.innerHTML = [['off', RN.lang === 'en' ? 'Off' : 'Без субтитри'], ['bg', 'Български'], ['en', 'English']].map(([k, t]) => `<button type="button" data-k="${k}" class="${k === track ? 'on' : ''}">${t}</button>`).join(''); cc.classList.toggle('on', track !== 'off'); };
+  const setTrack = k => { track = k; menuUi(); const u = `${base}.${k}`; if (k !== 'off' && !subs[u]) { subs[u] = []; fetch(u + '.srt').then(r => r.ok ? r.text() : Promise.reject()).then(t => { subs[u] = parse(t); showSub(); }).catch(() => { delete subs[u]; }); } showSub(); };
+  const pick = () => { const b = FILE[RN.lang === 'en' ? 'en' : 'bg']; if (b !== base) { base = b; v.src = b + '.mp4'; } setTrack(track); };
+  const menuOpen = on => { menu.hidden = !on; cc.setAttribute('aria-expanded', on); };
+  cc.addEventListener('click', () => menuOpen(menu.hidden));
+  menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setTrack(b.dataset.k); menuOpen(false); cc.focus({ preventScroll: true }); } });
+  dlg.addEventListener('click', e => { if (!e.target.closest('.vpCC')) menuOpen(false); });
+  const step = () => { if (v.paused) return; showSub(); requestAnimationFrame(step); }; v.addEventListener('play', step);
+  ['seeked', 'timeupdate'].forEach(x => v.addEventListener(x, showSub));
   let left = false;   /* full screen was entered and left again */
   const toggle = () => { if (v.paused || v.ended) v.play().catch(() => {}); else v.pause(); };
   const setBig = on => { box.classList.toggle('big', on); ui(); };
@@ -49,8 +67,8 @@ $('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'
   if (location.hash === '#video') open();
   addEventListener('hashchange', () => { if (location.hash === '#video') open(); });
   /* closing by ✕, Esc or a click outside stops the clip and rewinds it */
-  dlg.addEventListener('close', () => { v.pause(); if (v.currentTime) v.currentTime = 0; setBig(false); still(false); document.documentElement.classList.remove('vpBigOn'); const tab = $('.subnav a.on'); if (tab) document.dispatchEvent(new CustomEvent('rn:tab', { detail: tab.getAttribute('href').slice(1) })); if (location.hash === '#video') history.replaceState(null, '', location.pathname + location.search); });
-  dlg.addEventListener('cancel', e => { if (box.classList.contains('big')) { e.preventDefault(); setBig(false); } });
+  dlg.addEventListener('close', () => { v.pause(); if (v.currentTime) v.currentTime = 0; menuOpen(false); setBig(false); still(false); document.documentElement.classList.remove('vpBigOn'); const tab = $('.subnav a.on'); if (tab) document.dispatchEvent(new CustomEvent('rn:tab', { detail: tab.getAttribute('href').slice(1) })); if (location.hash === '#video') history.replaceState(null, '', location.pathname + location.search); });
+  dlg.addEventListener('cancel', e => { if (!menu.hidden) { e.preventDefault(); return menuOpen(false); } if (box.classList.contains('big')) { e.preventDefault(); setBig(false); } });
   $('#nvX').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   play.addEventListener('click', toggle); v.addEventListener('click', toggle); start.addEventListener('click', toggle);
@@ -68,8 +86,8 @@ $('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'
     setTimeout(() => { if (dlg.open && !fsEl() && !box.classList.contains('big') && !left) setBig(true); }, 600); left = false;   /* embedded views neither allow nor refuse */
   });
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(x => document.addEventListener(x, () => { if (fsEl()) box.classList.remove('big'); else left = true; ui(); }));
-  box.addEventListener('keydown', e => { if (e.target.matches('button,input')) return; const k = e.key.toLowerCase(); if (k === ' ') { e.preventDefault(); toggle(); } else if (k === 'f') full.click(); else if (k === 'm') mute.click(); });
-  document.addEventListener('rn:lang', ui); ui();
+  box.addEventListener('keydown', e => { if (e.target.matches('button,input')) return; const k = e.key.toLowerCase(); if (k === ' ') { e.preventDefault(); toggle(); } else if (k === 'f') full.click(); else if (k === 'm') mute.click(); else if (k === 'c') setTrack({ off: 'bg', bg: 'en', en: 'off' }[track]); });
+  document.addEventListener('rn:lang', () => { pick(); ui(); }); pick(); ui();
 })();
 
 /* ---------- 1. backbone map ---------- */

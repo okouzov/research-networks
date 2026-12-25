@@ -1802,3 +1802,5 @@ html.nvOn body>:not(.nvDlg),html.nvOn body>:not(.nvDlg) *,html.nvOn body>:not(.n
 @media (prefers-reduced-motion:reduce){.nvDlg[open]{animation:none}.nvBig{transition:none}}
 /* "Видео" in the menu: letters in the colour of the active BG/EN button */
 .subnav.ribbon a#videoLink,html[data-theme=light] .subnav.ribbon a#videoLink{color:var(--cy)}
+.nvDlg .vpCCBtn.on,.nvDlg .vpCCBtn.on:hover{background:#3ee6ff;border-color:#3ee6ff;color:#04121f}.nvDlg .vpMenu{border-color:rgba(160,180,230,.3)}.nvDlg .vpMenu button{color:#b8c6e6}.nvDlg .vpMenu button.on{color:#3ee6ff}
+.nvDlg .vpTime{white-space:nowrap}@media (max-width:560px){.nvDlg .vpBar{gap:7px}.nvDlg .vpVol{width:58px}.nvDlg .vpTime{font-size:12px}}

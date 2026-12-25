@@ -269,7 +269,8 @@
     <span class="tvBrand">2026 COPYRIGHT © <b>NRN BG</b></span>
     <button class="nvX" id="nvX" type="button">✕</button>
     <div class="vpStage">
-      <video id="nvVideo" playsinline preload="none" poster="assets/video/the-essence-of-nrn.jpg" src="assets/video/the-essence-of-nrn.mp4"></video>
+      <video id="nvVideo" playsinline preload="none" poster="assets/video/the-essence-of-nrn.jpg"></video>
+      <div class="vpSub" id="nvSub"></div>
       <div class="nvStart" id="nvStart"><button class="nvBig" id="nvBig" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Play</button>
         <p><span lang="bg">За стартиране на клипа натиснете Play</span><span lang="en">To start the clip, press Play</span></p></div>
     </div>
@@ -279,6 +280,7 @@
       <input class="vpSeek" id="nvSeek" type="range" min="0" max="1000" value="0">
       <button class="vpBtn" id="nvMute" type="button"></button>
       <input class="vpVol" id="nvVol" type="range" min="0" max="1" step="0.05" value="1">
+      <div class="vpCC"><button class="vpBtn vpCCBtn" id="nvCC" type="button" aria-expanded="false">CC</button><div class="vpMenu" id="nvMenu" hidden></div></div>
       <button class="vpBtn" id="nvFull" type="button"></button>
     </div>
   </div>

@@ -117,7 +117,7 @@ $('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'
   const next = n => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => frame(n)) : requestAnimationFrame(() => frame(n));
   const ui = () => { const on = !v.paused && !v.ended; box.classList.toggle('on', on); const t = on ? L('Пауза', 'Pause') : L('Пусни приветствието', 'Play the welcome message'); btn.title = t; btn.setAttribute('aria-label', t); };
   const rest = () => { box.classList.remove('live'); ui(); };
-  const pick = () => { const l = RN.lang === 'en' ? 'en' : 'bg'; if (box.dataset.l !== l) { box.dataset.l = l; v.pause(); v.src = `assets/video/welcome-${l}.mp4`; rest(); } ui(); };
+  const pick = () => { const l = RN.lang === 'en' ? 'en' : 'bg'; if (box.dataset.l !== l) { box.dataset.l = l; v.pause(); v.src = `assets/video/welcome-${l}.mp4?v=2`; rest(); } ui(); };
   btn.addEventListener('click', () => { if (!v.paused && !v.ended) return v.pause(); draw = draw || init(); v.play().catch(ui); });
   v.addEventListener('play', () => { ui(); next(++loop); }); v.addEventListener('pause', ui);
   v.addEventListener('ended', () => { v.currentTime = 0; rest(); });

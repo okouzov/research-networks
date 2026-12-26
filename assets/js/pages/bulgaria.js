@@ -90,6 +90,42 @@ $('#memberBtn')?.addEventListener('click', () => { location.href = 'member.html'
   document.addEventListener('rn:lang', () => { pick(); ui(); }); pick(); ui();
 })();
 
+/* ---------- Welcome clip in Contacts: a speaker without a background. The file holds the picture on top and its transparency below;
+   a small WebGL program joins them, so the card shows through in every browser and in both themes. Starts only on Play. ---------- */
+(function hello() {
+  const box = $('#hello'); if (!box) return;
+  const v = $('#hlV'), cv = $('#hlPic'), img = $('#hlImg'), btn = $('#hlPlay'), W = cv.width, H = cv.height;
+  const L = (bg, en) => RN.lang === 'en' ? en : bg;
+  let draw = null, loop = 0;
+  const init = () => {
+    const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true });
+    if (gl) {
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
+      gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
+      gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;uniform sampler2D t;void main(){float y=clamp(u.y,.002,.998)*.5;float m=smoothstep(.05,.95,texture2D(t,vec2(u.x,y+.5)).g);gl_FragColor=vec4(texture2D(t,vec2(u.x,y)).rgb*m,m);}'));
+      gl.linkProgram(p); gl.useProgram(p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const l = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([k, x]) => gl.texParameteri(gl.TEXTURE_2D, k, x));
+      return () => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    }
+    const c = cv.getContext('2d'), o = document.createElement('canvas'); o.width = W; o.height = H * 2; const q = o.getContext('2d', { willReadFrequently: true });
+    return () => { q.drawImage(v, 0, 0, W, H * 2); const a = q.getImageData(0, 0, W, H), m = q.getImageData(0, H, W, H).data; for (let i = 3; i < m.length; i += 4) a.data[i] = m[i - 2]; c.putImageData(a, 0, 0); };
+  };
+  const frame = n => { if (n !== loop || v.paused) return; if (v.readyState > 1) { draw(); box.classList.add('live'); } next(n); };
+  const next = n => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => frame(n)) : requestAnimationFrame(() => frame(n));
+  const ui = () => { const on = !v.paused && !v.ended; box.classList.toggle('on', on); const t = on ? L('Пауза', 'Pause') : L('Пусни приветствието', 'Play the welcome message'); btn.title = t; btn.setAttribute('aria-label', t); };
+  const rest = () => { box.classList.remove('live'); ui(); };
+  const pick = () => { const l = RN.lang === 'en' ? 'en' : 'bg'; if (box.dataset.l !== l) { box.dataset.l = l; v.pause(); v.src = `assets/video/welcome-${l}.mp4`; img.src = `assets/video/welcome-${l}.webp`; rest(); } ui(); };
+  btn.addEventListener('click', () => { if (!v.paused && !v.ended) return v.pause(); draw = draw || init(); v.play().catch(ui); });
+  v.addEventListener('play', () => { ui(); next(++loop); }); v.addEventListener('pause', ui);
+  v.addEventListener('ended', () => { v.currentTime = 0; rest(); });
+  const film = $('#nvVideo'); if (film) film.addEventListener('play', () => v.pause());
+  document.addEventListener('rn:tab', e => { if (e.detail !== 'contacts') v.pause(); });
+  document.addEventListener('rn:lang', pick); pick();
+})();
+
 /* ---------- 1. backbone map ---------- */
 function backbone(D) {
   const svg = $('#bgNet');

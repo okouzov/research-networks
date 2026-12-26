@@ -1804,3 +1804,15 @@ html.nvOn body>:not(.nvDlg),html.nvOn body>:not(.nvDlg) *,html.nvOn body>:not(.n
 .subnav.ribbon a#videoLink,html[data-theme=light] .subnav.ribbon a#videoLink{color:var(--cy)}
 .nvDlg .vpCCBtn.on,.nvDlg .vpCCBtn.on:hover{background:#3ee6ff;border-color:#3ee6ff;color:#04121f}.nvDlg .vpMenu{border-color:rgba(160,180,230,.3)}.nvDlg .vpMenu button{color:#b8c6e6}.nvDlg .vpMenu button.on{color:#3ee6ff}
 .nvDlg .vpTime{white-space:nowrap}@media (max-width:560px){.nvDlg .vpBar{gap:7px}.nvDlg .vpVol{width:58px}.nvDlg .vpTime{font-size:12px}}
+/* welcome clip in the contacts card: no background, softly rounded frame */
+.hello{position:relative;flex:none;width:212px;aspect-ratio:540/602;margin:-8px 0;border-radius:28px;overflow:hidden;border:1px solid var(--line2)}
+.hello img,.hello canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hello canvas,.hello.live img{visibility:hidden}.hello.live canvas{visibility:visible}
+.hello video{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+.hello button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;color:#04121f;border-radius:inherit}
+.hello button svg{position:absolute;left:50%;bottom:14px;width:46px;height:46px;margin-left:-23px;padding:11px 10px 11px 12px;box-sizing:border-box;border-radius:50%;background:#3ee6ff;box-shadow:0 4px 18px rgba(0,0,0,.45);transition:transform .2s,opacity .25s}
+.hello button:hover svg{transform:scale(1.08)}.hello.on button svg{opacity:0}
+.hello button:focus-visible{outline:2px solid var(--cy);outline-offset:-3px}
+@media (max-width:760px){.hello{margin:4px auto 0}}
+@media (min-width:761px){.contact{display:grid;grid-template-columns:minmax(0,1fr) auto 212px;gap:28px}}
+@media (min-width:1041px){.contact{grid-template-columns:minmax(0,41%) auto 1fr}.contact h3{white-space:nowrap}.contact .cLinks{align-self:end;margin-bottom:22px}.hello{justify-self:end}}
